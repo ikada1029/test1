@@ -32,9 +32,15 @@ predefined-items:
           - "     &7&oF &7:: &f&l&o낙화"
         unbreakable: true
 
-# 플레이어별 변수: 꽃잎 베기 연속 방향 (서버 재시작 시 초기화)
+# 플레이어별 변수 (서버 재시작 시 초기화): 꽃잎 베기 연속 방향, 쉬프트 두 번 대기 상태
 variables:
     grandiflora_combo:
+        type: player
+        default: 0
+        min: 0
+        max: 1
+        permanent: false
+    grandiflora_ss_armed:               # 쉬프트 두 번 대기 중이면 1
         type: player
         default: 0
         min: 0
@@ -79,19 +85,38 @@ grandiflora_ss:
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - sneak
+    # 쉬프트 두 번: 첫 쉬프트가 변수 grandiflora_ss_armed 를 0.5초 동안 1로 켜 두고,
+    # 그동안 다시 쉬프트를 누르면 꽃잎 장막. (쿨타임 대신 변수를 쓰는 이유: OP는
+    # magicspells.nocooldown 권한이 기본으로 있어 모든 쿨타임이 무시되므로 oncooldown 으로는 판별 불가)
     modifiers:
         - holdingprecise grandiflora required
-        - oncooldown grandiflora_ss_window castinstead grandiflora_veil
+        - variableequals grandiflora_ss_armed:1 castinstead grandiflora_veil
     spells:
-        - grandiflora_ss_window(mode=full)
+        - grandiflora_ss_arm
     str-modifier-failed: ""
 
-grandiflora_ss_window:
+grandiflora_ss_arm:
+    spell-class: ".MultiSpell"
+    helper-spell: true
+    spells:
+        - grandiflora_ss_on
+        - DELAY 10                      # 두 번째 쉬프트를 받아 주는 시간 (10틱 = 0.5초)
+        - grandiflora_ss_off
+    str-cast-self: ""
+
+grandiflora_ss_on:
     spell-class: ".instant.DummySpell"
     helper-spell: true
-    cooldown: 0.4
+    variable-mods-cast:
+        - grandiflora_ss_armed =1
     str-cast-self: ""
-    str-on-cooldown: ""
+
+grandiflora_ss_off:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - grandiflora_ss_armed =0
+    str-cast-self: ""
 
 grandiflora_f:
     spell-class: ".PassiveSpell"
@@ -946,6 +971,8 @@ grandiflora_veil:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 20
+    variable-mods-cast:
+        - grandiflora_ss_armed =0
     spells:
         - grandiflora_veil_resistance
         - grandiflora_veil_regen

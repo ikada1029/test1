@@ -28,6 +28,15 @@ predefined-items:
           - "&7쉬프트 두 번 / F"
         unbreakable: true
 
+# 플레이어별 변수: 쉬프트 두 번 대기 중이면 1 (서버 재시작 시 초기화)
+variables:
+    input_test_ss_armed:
+        type: player
+        default: 0
+        min: 0
+        max: 1
+        permanent: false
+
 input_test_give:
     spell-class: ".instant.ConjureSpell"
     add-to-inventory: true
@@ -59,25 +68,42 @@ input_test_rm:
         - input_test_r(mode=full)       # mode=full: 스킬의 쿨타임과 메시지가 적용됨
     str-cast-self: ""
 
-# 쉬프트 두 번: 첫 번째 쉬프트가 0.4초짜리 "대기 창"을 열고,
-# 그 창(쿨타임)이 열려 있는 동안 다시 쉬프트를 누르면 스킬 발동
+# 쉬프트 두 번: 첫 쉬프트가 변수 input_test_ss_armed 를 0.5초 동안 1로 켜 두고,
+# 그동안 다시 쉬프트를 누르면 스킬 발동.
+# (쿨타임으로 판별하지 않는 이유: OP는 magicspells.nocooldown 권한이 기본으로 있어 모든 쿨타임이 무시됨)
 input_test_ss:
     spell-class: ".PassiveSpell"
     triggers:
         - sneak
     modifiers:
         - holdingprecise input_test required
-        - oncooldown input_test_ss_window castinstead input_test_ss_skill
+        - variableequals input_test_ss_armed:1 castinstead input_test_ss_skill
     spells:
-        - input_test_ss_window(mode=full)    # mode=full 이어야 창의 쿨타임이 걸림
+        - input_test_ss_arm
     str-modifier-failed: ""
 
-input_test_ss_window:
+input_test_ss_arm:
+    spell-class: ".MultiSpell"
+    helper-spell: true
+    spells:
+        - input_test_ss_on
+        - DELAY 10                      # 두 번째 쉬프트를 받아 주는 시간 (10틱 = 0.5초)
+        - input_test_ss_off
+    str-cast-self: ""
+
+input_test_ss_on:
     spell-class: ".instant.DummySpell"
     helper-spell: true
-    cooldown: 0.4                       # 두 번째 쉬프트를 받아 주는 시간(초)
+    variable-mods-cast:
+        - input_test_ss_armed =1
     str-cast-self: ""
-    str-on-cooldown: ""
+
+input_test_ss_off:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - input_test_ss_armed =0
+    str-cast-self: ""
 
 # F 키: 아이템을 들고 있을 때만 스킬 발동 + 손 바꾸기 취소
 # (들고 있지 않으면 평소처럼 손이 바뀜)
@@ -163,6 +189,8 @@ input_test_ss_skill:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1
+    variable-mods-cast:
+        - input_test_ss_armed =0
     str-cast-self: "&e[입력] &f쉬프트 두 번"
     str-on-cooldown: ""
     effects:
