@@ -1,0 +1,35 @@
+# MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
+# 다이아몬드 검을 손에 들고 있으면 발밑에 화염 원 파티클이 나옵니다.
+#
+# 설치: 이 파일을 plugins/MagicSpells/ 에 넣고 /c reload
+# 사용: /c teach <플레이어> holdaura  (또는 권한 magicspells.grant.holdaura)
+
+# 10틱마다 실행되는 패시브: 조건이 맞을 때만 이펙트 스펠을 시전
+holdaura:
+    spell-class: ".PassiveSpell"
+    name: holdaura
+    helper-spell: true
+    triggers:
+        - ticks 10                          # 10틱(0.5초)마다
+    modifiers:
+        - holding diamond_sword required    # 다이아몬드 검을 들고 있을 때만
+    spells:
+        - holdaura-fx
+    str-cast-self: ""                       # 반복 채팅 메시지 방지
+
+# 실제 파티클을 내는 스펠
+holdaura-fx:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    str-cast-self: ""
+    effects:
+        aura:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: CircleEffect
+                particle: flame
+                radius: 0.8
+                particles: 12
+                iterations: 10              # period 1 x 10회 = 10틱 동안 표시
+                period: 1                   # 패시브 주기(10틱)와 맞물려 끊김 없이 보임
