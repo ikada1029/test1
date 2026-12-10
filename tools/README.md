@@ -28,6 +28,14 @@ python3 tools/gen_grandiflora.py MagicSpells/spells-grandiflora.yml
 
 좌표는 EffectLib `orient: true` 기준 **x = 앞, y = 위, z = 옆(+z 오른쪽)** 입니다.
 
+## gen_dualblade.py — 쌍검 생성
+
+`MagicSpells/spells-dualblade.yml` 전체를 만듭니다. 칼날 색(`RIGHT`, `LEFT`), 아이템 이름·재료, 5타 후 잠금 시간(`LOCK_TICKS`), 타 사이 최소 간격(`GAP`)은 스크립트 맨 위에서 바꿉니다.
+
+```
+python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
+```
+
 ## animate.py — GIF 미리보기
 
 스펠 파일의 이펙트를 틱 단위(지연, 반복 횟수, 반복 간격)로 재생해 3인칭 시점 GIF 로 저장합니다.
@@ -37,5 +45,5 @@ python3 tools/gen_grandiflora.py MagicSpells/spells-grandiflora.yml
 python3 tools/animate.py MagicSpells/spells-grandiflora.yml out.gif <스킬>
 ```
 
-`<스킬>`: `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura`
+`<스킬>`: 그란디플로라 `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura` / 쌍검 `dual_combo` (파일 인자도 쌍검 파일로)
 (새 스킬은 파일 아래쪽 `SKILLS` 에 스펠 이름과 시작 틱, 카메라 위치를 추가)
