@@ -8,7 +8,7 @@
 #
 # 입력
 #   들고 있을 때     -> 꽃향기 (검날에서 1초마다 꽃잎 두 장이 떨어짐)
-#   우클릭           -> 꽃잎 베기   (오른쪽 위 -> 왼쪽 아래, 다음 우클릭은 왼쪽 위 -> 오른쪽 아래로 번갈아)
+#   우클릭 (엔티티에 대고 눌러도 동일) -> 꽃잎 베기   (오른쪽 위 -> 왼쪽 아래, 다음 우클릭은 왼쪽 위 -> 오른쪽 아래로 번갈아)
 #   쉬프트 + 우클릭   -> 만개        (원형 범위)
 #   쉬프트 + 좌클릭   -> 꽃바람      (도약 + 착지 범위)
 #   쉬프트 두 번      -> 꽃잎 장막   (저항/재생 버프)
@@ -79,6 +79,22 @@ grandiflora_rm:
     spells:
         - grandiflora_petal_slash(mode=full)
     str-cast-self: ""
+
+# 엔티티(주민, 갑옷 거치대, 말, 플레이어 등)에 대고 우클릭하면 아이템 우클릭 대신
+# "엔티티 상호작용" 이벤트만 와서 right-click-cast-item 이 반응하지 않음.
+# 그래서 rightclickentity 트리거로 같은 우클릭 스펠(만개 / 베기 A·B)을 호출하고,
+# 스킬이 나가면 거래창 열기 등 기본 상호작용은 취소함. 검을 안 들고 있으면 평소대로 상호작용.
+grandiflora_rm_entity:
+    spell-class: ".PassiveSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
+    triggers:
+        - rightclickentity
+    cancel-default-action: true
+    modifiers:
+        - holdingprecise grandiflora required
+    spells:
+        - grandiflora_rm(mode=full)
+    str-modifier-failed: ""
 
 grandiflora_ss:
     spell-class: ".PassiveSpell"
