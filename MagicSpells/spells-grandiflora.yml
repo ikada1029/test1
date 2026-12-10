@@ -7,7 +7,7 @@
 # 꽃 문양: 다알리아 (가운데 노란 꽃심 -> 주황 6장(서 있음) -> 연살구 8장 -> 하양 10장(누움), 고리마다 엇갈림)
 #
 # 입력
-#   들고 있을 때     -> 꽃향기 (검날에서 꽃잎이 떨어짐)
+#   들고 있을 때     -> 꽃향기 (검날에서 1초마다 꽃잎 두 장이 떨어짐)
 #   우클릭           -> 꽃잎 베기   (오른쪽 위 -> 왼쪽 아래, 다음 우클릭은 왼쪽 위 -> 오른쪽 아래로 번갈아)
 #   쉬프트 + 우클릭   -> 만개        (원형 범위)
 #   쉬프트 + 좌클릭   -> 꽃바람      (도약 + 착지 범위)
@@ -118,7 +118,7 @@ grandiflora_aura:
     spell-class: ".PassiveSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
-        - ticks 10
+        - ticks 20                      # 1초마다
     spells:
         - grandiflora_aura_fx
     str-cast-self: ""
@@ -130,20 +130,20 @@ grandiflora_aura_fx:
     modifiers:
         - holdingprecise grandiflora required
     str-modifier-failed: ""
-    # 오른손 검의 날에서 꽃잎이 살랑이며 떨어짐 (orient: 정면 +x, 오른쪽 +z)
-    # 시작점은 날의 뿌리(낮고 가까움) -> 끝(높고 멂). t = 0..9 동안 아래로 떨어지며 좌우로 흔들림
+    # 1초마다 오른손 검날에서 꽃잎 두 장이 살랑이며 떨어짐 (orient: x = 앞, y = 위, z = 옆(+z 오른쪽))
+    # 꽃잎 하나 = 점 5개를 2틱 간격으로 찍음 (0.5초 동안 약 0.6칸 낙하). 초당 약 10개.
     effects:
         1:
             position: caster
             effect: effectlib
             effectlib:
                 class: EquationEffect
-                xEquation: "0.35+0.04*cos(0.7*t+0)"
-                yEquation: "1.15-0.07*t"
-                zEquation: "0.35+0.08*sin(0.9*t+0)"
+                xEquation: "0.45+0.04*cos(1.4*t)"
+                yEquation: "1.25-0.14*t"
+                zEquation: "0.36+0.1*sin(1.8*t)"
                 particles: 1
-                iterations: 10
-                period: 1
+                iterations: 5
+                period: 2
                 particle: redstone
                 color: FF8C3A
                 speed: 0
@@ -153,48 +153,17 @@ grandiflora_aura_fx:
         2:
             position: caster
             effect: effectlib
+            delay: 10
             effectlib:
                 class: EquationEffect
-                xEquation: "0.55+0.04*cos(0.7*t+2)"
-                yEquation: "1.35-0.08*t"
-                zEquation: "0.38+0.1*sin(0.9*t+2)"
+                xEquation: "0.8+0.04*cos(1.4*t+2)"
+                yEquation: "1.6-0.16*t"
+                zEquation: "0.41+0.12*sin(1.8*t+2)"
                 particles: 1
-                iterations: 10
-                period: 1
+                iterations: 5
+                period: 2
                 particle: redstone
                 color: FFA45C
-                speed: 0
-                cycle: false
-                orient: true
-                orientPitch: false
-        3:
-            position: caster
-            effect: effectlib
-            effectlib:
-                class: EquationEffect
-                xEquation: "0.75+0.04*cos(0.7*t+4)"
-                yEquation: "1.55-0.09*t"
-                zEquation: "0.4+0.12*sin(0.9*t+4)"
-                particles: 1
-                iterations: 10
-                period: 1
-                particle: end_rod
-                speed: 0
-                cycle: false
-                orient: true
-                orientPitch: false
-        4:
-            position: caster
-            effect: effectlib
-            effectlib:
-                class: EquationEffect
-                xEquation: "0.9+0.04*cos(0.7*t+1)"
-                yEquation: "1.7-0.1*t"
-                zEquation: "0.42+0.1*sin(0.9*t+1)"
-                particles: 1
-                iterations: 10
-                period: 1
-                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: true
