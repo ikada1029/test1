@@ -101,133 +101,92 @@ def ring(slot, R, y, n, particle="end_rod", color=None, delay=0):
     return eq(slot, f"{R}*cos({a}*t)", y, f"{R}*sin({a}*t)", n, delay=delay, orient=False, **kw)
 
 
-# ------------------------------------------------------------------ one continuous blade path
-# The blade tip runs on a sphere of radius R around the body centre (height H, squashed
-# vertically by VY so it never digs into the ground) without ever
-# stopping: the path is a chain of great-circle arcs, each starting exactly where the previous
-# one ended and heading in the previous end direction turned by `turn` degrees around the tip.
-# The five hits continue the same path, so the end of hit n is the start of hit n+1.
-# Vectors are in the EffectLib orient frame: x = forward, y = up, z = side (+z = right).
-H = 1.55                   # centre height of the blade space
-R = 3.0                    # horizontal reach
-VY = 0.5                   # vertical squash: the tip stays between y = H - R*VY (ground) and H + R*VY
-DEG_PER_TICK = 40          # blade speed: about 0.25 s for a 200 degree arc
-PER_TICK = 15              # points per strand per tick
+# ------------------------------------------------------------------ cross slashes in 3D
+# Each hit lays a cross in a different place in space, ending in a full 3D cross:
+#   1 front (vertical plane) -> 2 diagonal planes -> 3 ground -> 4 overhead arches
+#   5 three perpendicular rings around the body, then rays out along all axes.
+# EffectLib orient frame: x = forward, y = up, z = side (+z = right).
+C = 1.2                    # height of the body centre the blades swing around
 
 
-def _norm(v):
-    m = math.sqrt(sum(c * c for c in v))
-    return tuple(c / m for c in v)
+def plane_arc(e1, e2, a0, a1):
+    """An arc in the plane spanned by unit vectors e1, e2 from angle a0 to a1 (degrees;
+    angle 0 = e1, 90 = e2). Returns (P, Q, sweep) with P the start and Q the travel direction."""
+    r0 = math.radians(a0)
+    P = tuple(u * math.cos(r0) + v * math.sin(r0) for u, v in zip(e1, e2))
+    d = tuple(-u * math.sin(r0) + v * math.cos(r0) for u, v in zip(e1, e2))
+    if a1 < a0:
+        d = tuple(-c for c in d)
+    return P, d, abs(a1 - a0)
 
 
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def arc(slot, palette, P, Q, sweep, R, delay, ticks=5, width=0.6, h=C, embers=True):
+    """A thick crescent blade trail along an arc of radius R around (0, h, 0): deep red inside ->
+    red -> white edge, tapered at both ends, embers off the edge. Uses slots slot .. slot+4."""
+    n = ticks * 15
+    f = f"({round(math.radians(sweep), 4)}*t/{n})"
+    pinch = f"sin(3.1416*t/{n})"
 
+    def pt(r, ff):
+        return (f"{r}*({round(P[0], 4)}*cos({ff})+{round(Q[0], 4)}*sin({ff}))",
+                f"{h}+{r}*({round(P[1], 4)}*cos({ff})+{round(Q[1], 4)}*sin({ff}))",
+                f"{r}*({round(P[2], 4)}*cos({ff})+{round(Q[2], 4)}*sin({ff}))")
 
-def _arc_min_y(P, Q, sweep):
-    return min(H + R * VY * (P[1] * math.cos(math.radians(a)) + Q[1] * math.sin(math.radians(a)))
-               for a in range(0, int(sweep) + 1, 5))
-
-
-class Blade:
-    """Keeps the tip position P (unit) and heading Q (unit, perpendicular to P)."""
-
-    def __init__(self, P, heading):
-        self.P = _norm(P)
-        d = sum(a * b for a, b in zip(heading, self.P))
-        self.Q = _norm(tuple(h - d * p for h, p in zip(heading, self.P)))
-
-    def plan(self, turn, sweep):
-        """Turn the heading by +-turn (whichever keeps the arc higher above the ground),
-        return the arc (P, Q, sweep) and advance to its end."""
-        best = None
-        for sgn in ((1, -1) if turn else (1,)):
-            b = math.radians(turn * sgn)
-            Q = tuple(q * math.cos(b) + c * math.sin(b) for q, c in zip(self.Q, _cross(self.P, self.Q)))
-            y = _arc_min_y(self.P, Q, sweep)
-            if best is None or y > best[0]:
-                best = (y, Q)
-        Q = best[1]
-        f = math.radians(sweep)
-        P0 = self.P
-        self.P = _norm(tuple(p * math.cos(f) + q * math.sin(f) for p, q in zip(P0, Q)))
-        self.Q = _norm(tuple(-p * math.sin(f) + q * math.cos(f) for p, q in zip(P0, Q)))
-        return P0, Q, sweep
-
-
-def draw_path(slot, palette, arcs, delay, mirror=False, width=0.7, embers=True):
-    """Draw a list of (P, Q, sweep) arcs back to back as one continuous thick crescent:
-    deep red inside -> red -> bright white edge, tapered at the start and end of the whole path,
-    with embers off the outer edge. mirror flips left/right (z -> -z) for the second blade.
-
-    Strong in front, light elsewhere: with xs = how far forward the tip points (-1 back .. 1 front)
-      thickness scale k = 0.2 + 0.8*((1+xs)/2)^2  (1 in front, 0.4 at the side, 0.2 behind)
-      behind (xs < -0.35) the deep-red inner strands and embers are hidden (moved far below),
-      leaving only a thin bright line.
-    Returns (text, next free slot, total ticks)."""
     out = ""
-    total = sum(sw for _, _, sw in arcs)
-    done = 0.0
-    tick = delay
-    zs = -1 if mirror else 1
-    for P, Q, sweep in arcs:
-        ticks = max(2, round(sweep / DEG_PER_TICK))
-        n = ticks * PER_TICK
-
-        def parts(every):
-            f = f"({round(math.radians(sweep), 4)}*t*{every}/{n})"
-            g = f"({round(done / total, 4)}+{round(sweep / total, 4)}*t*{every}/{n})"
-            xs = f"({round(P[0], 4)}*cos({f})+{round(Q[0], 4)}*sin({f}))"
-            k = f"(0.2+0.8*((1+{xs})/2)^2)"
-            hide = f"((floor(0.65-{xs})+abs(floor(0.65-{xs})))/2)"
-            pinch = f"(sin(3.1416*{g})^0.6)"
-            return f, xs, k, hide, pinch
-
-        def point(rr, f):
-            x = f"{rr}*({round(P[0], 4)}*cos({f})+{round(Q[0], 4)}*sin({f}))"
-            y = f"{H}+{VY}*{rr}*({round(P[1], 4)}*cos({f})+{round(Q[1], 4)}*sin({f}))"
-            z = f"{zs}*{rr}*({round(P[2], 4)}*cos({f})+{round(Q[2], 4)}*sin({f}))"
-            return x, y, z
-
-        for fr, kw, every, hideable in ((-1.0, dict(color=palette[0]), 1, True),
-                                        (-0.45, dict(color=palette[0]), 1, True),
-                                        (0.1, dict(color=palette[1]), 1, False),
-                                        (0.55, dict(particle="end_rod"), 2, False)):
-            f, xs, k, hide, pinch = parts(every)
-            rr = f"({R}+{round(fr * width, 3)}*{pinch}*{k})"
-            x, y, z = point(rr, f)
-            if hideable:
-                y = f"{y}-80*{hide}"
-            out += eq(slot, x, y, z, PER_TICK // every, ticks, delay=tick, **kw)
-            slot += 1
-        if embers:
-            f, xs, k, hide, pinch = parts(5)
-            re_ = f"({R}+{round(0.6 * width, 3)}*{k}+0.35*{k}*sin(7.3*t))"
-            x, y, z = point(re_, f)
-            out += eq(slot, x, f"{y}-80*{hide}", z, max(1, PER_TICK // 5), ticks, delay=tick + 1,
-                      particle="flame")
-            slot += 1
-        done += sweep
-        tick += ticks
-    return out, slot, tick - delay
+    for k, (fr, kw, every) in enumerate(((-1.0, dict(color=palette[0]), 1),
+                                        (-0.4, dict(color=palette[0]), 1),
+                                        (0.15, dict(color=palette[1]), 1),
+                                        (0.6, dict(particle="end_rod"), 2))):
+        ff = f.replace("t/", f"t*{every}/") if every > 1 else f
+        pp = pinch.replace("t/", f"t*{every}/") if every > 1 else pinch
+        x, y, z = pt(f"({R}+{round(fr * width, 3)}*{pp})", ff)
+        out += eq(slot + k, x, y, z, 15 // every, ticks, delay=delay, **kw)
+    if embers:
+        ff = f.replace("t/", "t*5/")
+        x, y, z = pt(f"({R}+{round(0.7 * width, 3)}+0.3*sin(7.3*t))", ff)
+        out += eq(slot + 4, x, y, z, 3, ticks, delay=delay + 1, particle="flame")
+    return out
 
 
-def front_hits(arcs, delay):
-    """Where and when the tip points most forward on each arc: yields
-    (tick, x, y, z, strong) for every arc; strong = that point is at least 0.6 forward."""
-    tick = delay
-    for P, Q, sweep in arcs:
-        ticks = max(2, round(sweep / DEG_PER_TICK))
-        best = max(range(0, int(sweep) + 1, 2),
-                   key=lambda a: P[0] * math.cos(math.radians(a)) + Q[0] * math.sin(math.radians(a)))
-        c, sn = math.cos(math.radians(best)), math.sin(math.radians(best))
-        v = tuple(p * c + q * sn for p, q in zip(P, Q))
-        yield (tick + round(best / DEG_PER_TICK), R * 0.9 * v[0], H + VY * R * 0.9 * v[1],
-               R * 0.9 * v[2], v[0] >= 0.6)
-        tick += ticks
+def ray(slot, palette, d, L, delay, ticks=3, h=C, r0=0.4, width=0.18):
+    """A straight bar of light shooting out from the body centre along unit vector d to length L:
+    two coloured strands beside a white core, drawn outward over `ticks`. Uses slots .. +2."""
+    n = ticks * 12
+    # a perpendicular for the side-by-side strands
+    side = (0.0, 1.0, 0.0) if abs(d[1]) < 0.9 else (1.0, 0.0, 0.0)
+    out = ""
+    for k, (off, kw) in enumerate(((-width, dict(color=palette[0])), (width, dict(color=palette[1])),
+                                   (0.0, dict(particle="end_rod")))):
+        u = f"({r0}+{round(L - r0, 3)}*t/{n})"
+        taper = f"(1-t/{n})"
+        x = f"{round(d[0], 4)}*{u}+{off * side[0]}*{taper}"
+        y = f"{h}+{round(d[1], 4)}*{u}+{off * side[1]}*{taper}"
+        z = f"{round(d[2], 4)}*{u}+{off * side[2]}*{taper}"
+        cnt = 12 if kw.get("particle") != "end_rod" else 6
+        out += eq(slot + k, x, y, z, cnt, ticks, delay=delay, **kw)
+    return out
 
 
-def burst(slot, Rb, n, delay, h=H):
+def ground_line(slot, palette, d, L, delay, ticks=4):
+    """A cut carved along the ground from the feet out along horizontal unit vector d, with a
+    pillar of light rising where it ends. Uses slots slot .. slot+4."""
+    n = ticks * 12
+    perp = (-d[2], 0.0, d[0])
+    out = ""
+    for k, (off, kw) in enumerate(((-0.18, dict(color=palette[0])), (0.18, dict(color=palette[1])),
+                                   (0.0, dict(particle="end_rod")))):
+        u = f"(0.5+{L - 0.5}*t/{n})"
+        out += eq(slot + k, f"{round(d[0], 4)}*{u}+{round(off * perp[0], 3)}", "0.15",
+                  f"{round(d[2], 4)}*{u}+{round(off * perp[2], 3)}",
+                  12 if "color" in kw else 6, ticks, delay=delay, **kw)
+    ex, ez = round(d[0] * L, 3), round(d[2] * L, 3)
+    out += eq(slot + 3, f"{ex}+0.15*cos(1.7*t)", "0.1*t", f"{ez}+0.15*sin(1.7*t)", 10, 3,
+              delay=delay + ticks, color=palette[1])
+    out += eq(slot + 4, f"{ex}", "0.12*t", f"{ez}", 9, 3, delay=delay + ticks, particle="end_rod")
+    return out
+
+
+def burst(slot, Rb, n, delay, h=C):
     """Embers and sparkles thrown out on a sphere around the body (Fibonacci points)."""
     v = f"(1-2*(t+0.5)/{n})"
     rr = f"sqrt(1-{v}^2)"
@@ -238,42 +197,67 @@ def burst(slot, Rb, n, delay, h=H):
                  orient=False))
 
 
-# ------------------------------------------------------------------ the five hits
-# One blade path through all five hits: (turn, sweep) per arc. The left blade follows the
-# mirror image one tick later, so the pair keeps crossing in front of and behind the body.
-# Damage is all around (the path wraps the body).
-SCRIPT = [
-    ("휘감아 내려베기", [(0, 200), (90, 160)], 60),             # overhead down, then around
-    ("역회전 교차", [(110, 200), (80, 180)], 60),
-    ("상하 연속 베기", [(90, 220), (100, 200)], 60),
-    ("자이로 회전", [(50, 320)], 60),
-    ("끝없는 난무", [(80, 180), (90, 180), (90, 180), (70, 240)], 150),
-]
-blade = Blade((-0.45, 0.85, 0.25), (1.0, 0.0, 0.0))   # start: above and behind, heading forward
+X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+S2 = math.sqrt(0.5)
 HITS = []
-for idx, (label, steps, dmg) in enumerate(SCRIPT):
-    arcs = [blade.plan(turn, sweep) for turn, sweep in steps]
-    last = idx == len(SCRIPT) - 1
-    fx, slot, length = draw_path(1, RIGHT, arcs, 0, width=0.9 if last else 0.7)
-    more, slot, _ = draw_path(slot, LEFT, arcs, 1, mirror=True, width=0.9 if last else 0.7)
-    fx += more
-    # strike flashes and swishes when either blade cuts across the front
-    # (a swish on every arc, louder with a flash when it cuts across the front)
-    for tk, x, y, z, strong in front_hits(arcs, 0):
-        if strong:
-            for zz, dl in ((z, 0), (-z, 1)):
-                fx += eq(slot, str(round(x, 3)), str(round(y, 3)), str(round(zz, 3)), 1,
-                         delay=tk + dl, particle="sweep_attack")
-                slot += 1
-        fx += sound(slot, "entity.player.attack.sweep", 1.0 if strong else 0.5,
-                    round(0.85 + 0.05 * (tk % 5), 2), delay=tk)
-        slot += 1
-    if last:
-        fx += burst(slot, 3.0, 40, length + 1)
-        fx += eq(slot + 2, "2.8*cos(0.5236*t)", "1.0", "2.8*sin(0.5236*t)", 12, delay=length + 1,
-                 particle="sweep_attack", orient=False)
-        fx += sound(slot + 3, "entity.player.attack.crit", 0.9, 0.8, delay=length + 1)
-    HITS.append((label, fx, dmg, None, 5.5 if last else 4.5))
+
+# 1 front cross: one blade cuts down from over the head to the front, the other cuts level from
+#   left to right; the two curved trails cross as a + right in front at chest height
+fx = arc(1, RIGHT, *plane_arc(X, Y, 140, -20), 2.6, 0)
+fx += arc(6, LEFT, *plane_arc(X, Z, -90, 90), 2.6, 3)
+fx += eq(11, "2.6", str(C), "0", 1, delay=4, particle="sweep_attack")
+fx += sound(12, "entity.player.attack.sweep", 0.9, 0.9)
+fx += sound(13, "entity.player.attack.sweep", 0.9, 1.1, delay=3)
+HITS.append(("정면 십자", fx, 60, 70, 4.5))
+
+# 2 diagonal cross: both blades cut down on planes rolled +-45 degrees about the forward axis,
+#   crossing as an X in front
+fx = arc(1, RIGHT, *plane_arc(X, (0.0, S2, S2), 140, -40), 2.7, 0)
+fx += arc(6, LEFT, *plane_arc(X, (0.0, S2, -S2), 140, -40), 2.7, 2)
+fx += eq(11, "2.7", str(C), "0", 1, delay=4, particle="sweep_attack")
+fx += sound(12, "entity.player.attack.sweep", 0.9, 1.0)
+fx += sound(13, "entity.player.attack.crit", 0.6, 1.2, delay=4)
+HITS.append(("사선 십자", fx, 60, 70, 4.5))
+
+# 3 ground cross: the blades split the ground forward/back and left/right, a pillar of light
+#   rising at each of the four ends
+fx = ground_line(1, RIGHT, X, 4.0, 0)
+fx += ground_line(6, RIGHT, (-1.0, 0.0, 0.0), 4.0, 0)
+fx += ground_line(11, LEFT, Z, 4.0, 2)
+fx += ground_line(16, LEFT, (0.0, 0.0, -1.0), 4.0, 2)
+fx += sound(21, "entity.player.attack.sweep", 0.9, 0.7)
+fx += sound(22, "block.anvil.land", 0.3, 1.6, delay=4)
+HITS.append(("지면 십자", fx, 60, None, 4.5))
+
+# 4 canopy cross: two arches over the head on vertical planes turned +-45 degrees,
+#   crossing above the head like the ribs of a dome
+fx = arc(1, RIGHT, *plane_arc((S2, 0.0, S2), Y, 10, 170), 2.6, 0)
+fx += arc(6, LEFT, *plane_arc((S2, 0.0, -S2), Y, 10, 170), 2.6, 2)
+fx += eq(11, "0", str(round(C + 2.6, 2)), "0", 1, delay=5, particle="sweep_attack")
+fx += eq(12, "0.12*sin(2.1*t)", f"{round(C + 2.6, 2)}+0.1*cos(1.3*t)", "0.12*cos(2.1*t)", 8, 1,
+         delay=5, particle="flame")
+fx += sound(13, "entity.player.attack.sweep", 0.9, 1.2)
+fx += sound(14, "block.note.chime", 0.5, 1.4, delay=5)
+HITS.append(("천개 십자", fx, 60, None, 4))
+
+# 5 solid cross: three perpendicular rings wrap the body (level, front-vertical, side-vertical),
+#   then bars of light shoot out forward, back, left, right and up, and embers burst
+fx = arc(1, RIGHT, *plane_arc(X, Z, 0, 360), 3.0, 0, ticks=7, width=0.8)
+fx += arc(6, LEFT, *plane_arc(X, Y, -20, 200), 3.0, 3, ticks=6, width=0.8)
+fx += arc(11, RIGHT, *plane_arc(Z, Y, -20, 200), 3.0, 6, ticks=6, width=0.8)
+slot = 16
+for d in (X, (-1.0, 0.0, 0.0), Z, (0.0, 0.0, -1.0), Y):
+    fx += ray(slot, LEFT, d, 4.5, 13)
+    slot += 3
+fx += burst(slot, 3.2, 40, 16)
+fx += eq(slot + 2, "3.0*cos(0.5236*t)", str(C), "3.0*sin(0.5236*t)", 12, delay=16,
+         particle="sweep_attack", orient=False)
+fx += sound(slot + 3, "entity.player.attack.sweep", 1.0, 0.7)
+fx += sound(slot + 4, "entity.player.attack.sweep", 1.0, 0.85, delay=3)
+fx += sound(slot + 5, "entity.player.attack.sweep", 1.0, 1.0, delay=6)
+fx += sound(slot + 6, "entity.player.attack.crit", 1.0, 0.8, delay=13)
+fx += sound(slot + 7, "entity.generic.explode", 0.4, 1.6, delay=16)
+HITS.append(("입체 십자", fx, 150, None, 6))
 
 def build():
     out = [f"""# MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
@@ -281,10 +265,8 @@ def build():
 #   칼날 색: 진홍 {RIGHT[0]} / {RIGHT[1]}, {LEFT[0]} / {LEFT[1]}, 심은 하양
 #
 # 우클릭 (엔티티에 대고 눌러도 동일): 5연속 콤보, 누를 때마다 다음 베기
-#   1 휘감아 내려베기 -> 2 역회전 교차 -> 3 상하 연속 베기 -> 4 자이로 회전 -> 5 끝없는 난무
-#   칼끝이 몸을 휘감는 하나의 끊기지 않는 궤적: 원호마다 직전 원호의 끝에서 이어 시작하고,
-#   정면을 지날 때 두껍고 강하게(휘두르기 궤적 + 소리), 옆·뒤로 돌 때는 얇고 옅게.
-#   n타의 끝이 n+1타의 시작. 왼손 칼날은 좌우 대칭 궤적으로 따라와 앞뒤에서 계속 교차.
+#   1 정면 십자 -> 2 사선 십자 -> 3 지면 십자 -> 4 천개 십자 -> 5 입체 십자
+#   타마다 십자가 놓이는 면이 바뀌다가(정면, 대각선, 바닥, 머리 위) 마지막에 3차원 십자로 완성
 #   5타가 나간 뒤 {LOCK_TICKS // 20}초 동안 잠김 (쿨타임). 1~4타 사이에는 쿨타임 없음.
 #   콤보/잠금은 플레이어 변수로 관리 -> OP(magicspells.nocooldown)도 똑같이 적용됨.
 #
@@ -298,7 +280,7 @@ predefined-items:
         type: "{ITEM_TYPE}"
         name: "{ITEM_NAME}"
         lore:
-          - "&f두 자루의 검이 몸을 휘감아 사방을 베는 &c&l&o쌍검&f이다."
+          - "&f두 자루의 검이 공간에 십자를 새기는 &c&l&o쌍검&f이다."
           - ""
           - "     &7&o우클릭 &7:: &c&l&o5연격 &7(5타 후 {LOCK_TICKS // 20}초 재사용 대기)"
         unbreakable: true

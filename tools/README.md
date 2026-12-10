@@ -36,6 +36,8 @@ python3 tools/gen_grandiflora.py MagicSpells/spells-grandiflora.yml
 python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
 ```
 
+`tools/archive/gen_dualblade_path.py` 는 이전 버전(칼끝이 끊기지 않는 하나의 궤적 + 정면 강약)을 보관한 것입니다. 같은 명령으로 실행하면 그 버전으로 되돌릴 수 있습니다.
+
 ## animate.py — GIF 미리보기
 
 스펠 파일의 이펙트를 틱 단위(지연, 반복 횟수, 반복 간격)로 재생해 3인칭 시점 GIF 로 저장합니다.
