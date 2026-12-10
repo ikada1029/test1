@@ -2,18 +2,18 @@
 # 매직 아이템 "루나"(predefined-items)를 손에 들고 있으면 발밑에 달빛 원 파티클이 나옵니다.
 #
 # 전제: "루나"가 predefined-items 에 정의되어 있어야 합니다 (spells-루나_1.yml).
-# 사용: 콘솔에서 c teach <플레이어> 루나_aura  (또는 권한 magicspells.grant.루나_aura)
+# 사용: 콘솔에서 c teach <플레이어> luna_aura  (또는 권한 magicspells.grant.luna_aura)
 
-루나_aura:
+luna_aura:
     spell-class: ".PassiveSpell"
-    name: 루나_aura
+    name: luna_aura
     triggers:
         - ticks 10                  # 10틱(0.5초)마다
     spells:
-        - 루나_aura_fx
+        - luna_aura_fx
     str-cast-self: ""
 
-루나_aura_fx:
+luna_aura_fx:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""

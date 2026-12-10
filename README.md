@@ -17,7 +17,7 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 ## 적용 방법
 1. `MagicSpells/` 안의 `spells-*.yml` 파일을 서버의 `plugins/MagicSpells/` 에 복사
 2. `/c reload`
-3. `/c teach <플레이어> holdaura`
+3. `/c teach <플레이어> holdaura` (스펠 내부 이름은 콘솔 입력이 편하도록 영어, 게임에 보이는 이름과 문구는 한국어)
 
 ## 문제 해결
 - `You can't teach that spell.`: 플레이어가 `/c teach`를 쓰면 **본인이 그 스펠을 알고 있어야** 합니다. 서버 **콘솔**에서 `c teach <플레이어> holdaura`를 실행하거나, 권한 `magicspells.grant.holdaura`를 주세요.

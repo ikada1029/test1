@@ -1,26 +1,26 @@
 # MagicSpells 3.5 (Spigot 1.12.2) 입력 템플릿
 # 매직 아이템 하나에 5가지 입력을 연결합니다.
 #
-#   우클릭          -> 입력테스트_R
-#   쉬프트 + 우클릭  -> 입력테스트_SR
-#   쉬프트 + 좌클릭  -> 입력테스트_SL
-#   쉬프트 두 번     -> 입력테스트_SS
-#   F (손 바꾸기)    -> 입력테스트_F
+#   우클릭          -> input_test_r
+#   쉬프트 + 우클릭  -> input_test_sr
+#   쉬프트 + 좌클릭  -> input_test_sl
+#   쉬프트 두 번     -> input_test_ss
+#   F (손 바꾸기)    -> input_test_f
 #   (그냥 좌클릭은 일반 공격, 스킬 없음)
 #
 # 설치: plugins/MagicSpells/ 에 넣고 /c reload
 # 콘솔에서 아래 다섯 개를 가르치기 (스킬 본체는 helper-spell 이라 가르칠 필요 없음)
-#   c teach <플레이어> 입력테스트_LM
-#   c teach <플레이어> 입력테스트_RM
-#   c teach <플레이어> 입력테스트_SS
-#   c teach <플레이어> 입력테스트_F
-#   c teach <플레이어> 입력테스트_지급      (테스트용 아이템 받기: /c cast 입력테스트_지급)
+#   c teach <플레이어> input_test_lm
+#   c teach <플레이어> input_test_rm
+#   c teach <플레이어> input_test_ss
+#   c teach <플레이어> input_test_f
+#   c teach <플레이어> input_test_give      (테스트용 아이템 받기: /c cast input_test_give)
 #
-# 새 아이템에 적용할 때: "입력테스트" 를 아이템 이름으로 모두 바꾸고,
+# 새 아이템에 적용할 때: "input_test" 를 새 아이템 키(영어)로 모두 바꾸고,
 # 맨 아래 "스킬 본체" 다섯 개의 내용을 실제 스킬로 바꾸면 됩니다.
 
 predefined-items:
-    입력테스트:
+    input_test:
         type: "267"                     # 철 검
         name: "&b&l입력 테스트 검"
         lore:
@@ -28,11 +28,11 @@ predefined-items:
           - "&7쉬프트 두 번 / F"
         unbreakable: true
 
-입력테스트_지급:
+input_test_give:
     spell-class: ".instant.ConjureSpell"
     add-to-inventory: true
     items:
-        - 입력테스트 1
+        - input_test 1
     str-cast-self: "&a입력 테스트 검을 받았습니다."
 
 # ---------------------------------------------------------------
@@ -40,39 +40,39 @@ predefined-items:
 # ---------------------------------------------------------------
 
 # 좌클릭 계열: 쉬프트+좌클릭만 스킬, 그냥 좌클릭은 아무것도 안 함
-입력테스트_LM:
+input_test_lm:
     spell-class: ".MultiSpell"
-    cast-item: 입력테스트
+    cast-item: input_test
     modifiers:
-        - sneaking castinstead 입력테스트_SL
+        - sneaking castinstead input_test_sl
     spells:
-        - 입력테스트_없음
+        - input_test_none
     str-cast-self: ""
 
 # 우클릭 계열: 쉬프트 중이면 쉬프트+우클릭 스킬
-입력테스트_RM:
+input_test_rm:
     spell-class: ".MultiSpell"
-    right-click-cast-item: 입력테스트
+    right-click-cast-item: input_test
     modifiers:
-        - sneaking castinstead 입력테스트_SR
+        - sneaking castinstead input_test_sr
     spells:
-        - 입력테스트_R(mode=full)       # mode=full: 스킬의 쿨타임과 메시지가 적용됨
+        - input_test_r(mode=full)       # mode=full: 스킬의 쿨타임과 메시지가 적용됨
     str-cast-self: ""
 
 # 쉬프트 두 번: 첫 번째 쉬프트가 0.4초짜리 "대기 창"을 열고,
 # 그 창(쿨타임)이 열려 있는 동안 다시 쉬프트를 누르면 스킬 발동
-입력테스트_SS:
+input_test_ss:
     spell-class: ".PassiveSpell"
     triggers:
         - sneak
     modifiers:
-        - holdingprecise 입력테스트 required
-        - oncooldown 입력테스트_SS창 castinstead 입력테스트_SS스킬
+        - holdingprecise input_test required
+        - oncooldown input_test_ss_window castinstead input_test_ss_skill
     spells:
-        - 입력테스트_SS창(mode=full)    # mode=full 이어야 창의 쿨타임이 걸림
+        - input_test_ss_window(mode=full)    # mode=full 이어야 창의 쿨타임이 걸림
     str-modifier-failed: ""
 
-입력테스트_SS창:
+input_test_ss_window:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 0.4                       # 두 번째 쉬프트를 받아 주는 시간(초)
@@ -81,18 +81,18 @@ predefined-items:
 
 # F 키: 아이템을 들고 있을 때만 스킬 발동 + 손 바꾸기 취소
 # (들고 있지 않으면 평소처럼 손이 바뀜)
-입력테스트_F:
+input_test_f:
     spell-class: ".PassiveSpell"
     triggers:
         - swaphanditem
     cancel-default-action: true
     modifiers:
-        - holdingprecise 입력테스트 required
+        - holdingprecise input_test required
     spells:
-        - 입력테스트_F스킬(mode=full)
+        - input_test_f_skill(mode=full)
     str-modifier-failed: ""
 
-입력테스트_없음:
+input_test_none:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""
@@ -102,7 +102,7 @@ predefined-items:
 # helper-spell: true 라서 따로 가르치지 않아도 시전됨
 # ---------------------------------------------------------------
 
-입력테스트_R:
+input_test_r:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1
@@ -121,7 +121,7 @@ predefined-items:
                 iterations: 10
                 period: 1
 
-입력테스트_SR:
+input_test_sr:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1
@@ -140,7 +140,7 @@ predefined-items:
                 iterations: 10
                 period: 1
 
-입력테스트_SL:
+input_test_sl:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1
@@ -159,7 +159,7 @@ predefined-items:
                 iterations: 10
                 period: 1
 
-입력테스트_SS스킬:
+input_test_ss_skill:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1
@@ -178,7 +178,7 @@ predefined-items:
                 iterations: 10
                 period: 1
 
-입력테스트_F스킬:
+input_test_f_skill:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 1

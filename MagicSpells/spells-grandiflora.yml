@@ -14,10 +14,10 @@
 #
 # 가르칠 필요 없음: 입력/오라 스펠은 always-granted 라서 접속(또는 /c reload) 때 모두에게 자동 지급,
 # 나머지는 helper-spell 이라 그냥 시전됨. 검은 그란디플로라만 들고 있으면 누구나 사용 가능.
-# 검 받기(OP 또는 가르친 사람만): /c cast 그란디플로라_지급
+# 검 받기(OP 또는 가르친 사람만): /c cast grandiflora_give
 
 predefined-items:
-    그란디플로라:
+    grandiflora:
         type: "283"                     # 금 검
         name: "&f&l[ &6&l:: &e&l&o화검 &6&l:: &f&l] &f&l&o그란디플로라"
         lore:
@@ -30,69 +30,69 @@ predefined-items:
           - "     &7&oF &7:: &f&l&o낙화"
         unbreakable: true
 
-그란디플로라_지급:
+grandiflora_give:
     spell-class: ".instant.ConjureSpell"
     add-to-inventory: true
     items:
-        - 그란디플로라 1
+        - grandiflora 1
     str-cast-self: "&e화검 그란디플로라&f를 받았습니다."
 
 # ===============================================================
 # 입력 처리
 # ===============================================================
 
-그란디플로라_LM:
+grandiflora_lm:
     spell-class: ".MultiSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
-    cast-item: 그란디플로라
+    cast-item: grandiflora
     modifiers:
-        - sneaking castinstead 그란디플로라_꽃바람
+        - sneaking castinstead grandiflora_flower_gust
     spells:
-        - 그란디플로라_없음
+        - grandiflora_none
     str-cast-self: ""
 
-그란디플로라_RM:
+grandiflora_rm:
     spell-class: ".MultiSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
-    right-click-cast-item: 그란디플로라
+    right-click-cast-item: grandiflora
     modifiers:
-        - sneaking castinstead 그란디플로라_만개
+        - sneaking castinstead grandiflora_bloom
     spells:
-        - 그란디플로라_꽃잎베기(mode=full)
+        - grandiflora_petal_slash(mode=full)
     str-cast-self: ""
 
-그란디플로라_SS:
+grandiflora_ss:
     spell-class: ".PassiveSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - sneak
     modifiers:
-        - holdingprecise 그란디플로라 required
-        - oncooldown 그란디플로라_SS창 castinstead 그란디플로라_장막
+        - holdingprecise grandiflora required
+        - oncooldown grandiflora_ss_window castinstead grandiflora_veil
     spells:
-        - 그란디플로라_SS창(mode=full)
+        - grandiflora_ss_window(mode=full)
     str-modifier-failed: ""
 
-그란디플로라_SS창:
+grandiflora_ss_window:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     cooldown: 0.4
     str-cast-self: ""
     str-on-cooldown: ""
 
-그란디플로라_F:
+grandiflora_f:
     spell-class: ".PassiveSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - swaphanditem
     cancel-default-action: true
     modifiers:
-        - holdingprecise 그란디플로라 required
+        - holdingprecise grandiflora required
     spells:
-        - 그란디플로라_낙화(mode=full)
+        - grandiflora_petalfall(mode=full)
     str-modifier-failed: ""
 
-그란디플로라_없음:
+grandiflora_none:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""
@@ -101,21 +101,21 @@ predefined-items:
 # 꽃향기 (들고 있을 때 오라)
 # ===============================================================
 
-그란디플로라_오라:
+grandiflora_aura:
     spell-class: ".PassiveSpell"
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - ticks 10
     spells:
-        - 그란디플로라_오라fx
+        - grandiflora_aura_fx
     str-cast-self: ""
 
-그란디플로라_오라fx:
+grandiflora_aura_fx:
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""
     modifiers:
-        - holdingprecise 그란디플로라 required
+        - holdingprecise grandiflora required
     str-modifier-failed: ""
     effects:
         1:
@@ -148,7 +148,7 @@ predefined-items:
 # 부채꼴: θ = 0.0209*t - 1.047 (t = 0..99 -> -60도 ~ +60도), orient 로 바라보는 방향에 맞춤
 # ===============================================================
 
-그란디플로라_꽃잎베기:
+grandiflora_petal_slash:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     cooldown: 1.5
@@ -161,7 +161,7 @@ predefined-items:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - 그란디플로라_피해200
+        - grandiflora_damage_200
     str-cast-self: ""
     str-on-cooldown: ""
     effects:
@@ -237,7 +237,7 @@ predefined-items:
 # 쉬프트 + 우클릭 - 만개: 발밑에 꽃 문양이 안쪽부터 피어 하얗게 퍼짐
 # ===============================================================
 
-그란디플로라_만개:
+grandiflora_bloom:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     cooldown: 6
@@ -249,7 +249,7 @@ predefined-items:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - 그란디플로라_피해250
+        - grandiflora_damage_250
     str-cast-self: ""
     str-on-cooldown: ""
     effects:
@@ -321,14 +321,14 @@ predefined-items:
 # 쉬프트 + 좌클릭 - 꽃바람: 앞으로 도약, 착지하면 작은 꽃 문양 + 범위 피해
 # ===============================================================
 
-그란디플로라_꽃바람:
+grandiflora_flower_gust:
     spell-class: ".instant.LeapSpell"
     helper-spell: true
     cooldown: 8
     forward-velocity: 20                # 10 = 1.0 배
     upward-velocity: 6
     cancel-damage: true                 # 낙하 피해 없음
-    land-spell: 그란디플로라_착지
+    land-spell: grandiflora_gust_land
     str-cast-self: ""
     str-on-cooldown: ""
     effects:
@@ -354,7 +354,7 @@ predefined-items:
                 speed: 0
                 iterations: 1
 
-그란디플로라_착지:
+grandiflora_gust_land:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 4
@@ -365,7 +365,7 @@ predefined-items:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - 그란디플로라_피해250
+        - grandiflora_damage_250
     str-cast-self: ""
     effects:
         1:
@@ -404,13 +404,13 @@ predefined-items:
 # 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체
 # ===============================================================
 
-그란디플로라_장막:
+grandiflora_veil:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 20
     spells:
-        - 그란디플로라_저항
-        - 그란디플로라_재생
+        - grandiflora_veil_resistance
+        - grandiflora_veil_regen
     str-cast-self: "&e꽃잎 장막&f이 몸을 감쌉니다."
     str-on-cooldown: ""
     effects:
@@ -450,7 +450,7 @@ predefined-items:
                 iterations: 20
                 period: 2
 
-그란디플로라_저항:
+grandiflora_veil_resistance:
     spell-class: ".targeted.PotionEffectSpell"
     helper-spell: true
     type: "11"                          # 저항
@@ -459,7 +459,7 @@ predefined-items:
     targeted: false
     str-cast-self: ""
 
-그란디플로라_재생:
+grandiflora_veil_regen:
     spell-class: ".targeted.PotionEffectSpell"
     helper-spell: true
     type: "10"                          # 재생
@@ -472,18 +472,18 @@ predefined-items:
 # F - 낙화 (궁극기): 큰 꽃 문양 두 겹이 피고(피해), 1초 뒤 하얀 꽃잎이 나선으로 쏟아짐(피해)
 # ===============================================================
 
-그란디플로라_낙화:
+grandiflora_petalfall:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 40
     spells:
-        - 그란디플로라_낙화1
+        - grandiflora_petalfall_1
         - DELAY 20
-        - 그란디플로라_낙화2
+        - grandiflora_petalfall_2
     str-cast-self: "&f&l낙화"
     str-on-cooldown: ""
 
-그란디플로라_낙화1:
+grandiflora_petalfall_1:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 7
@@ -494,7 +494,7 @@ predefined-items:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - 그란디플로라_피해300
+        - grandiflora_damage_300
     str-cast-self: ""
     effects:
         1:
@@ -546,7 +546,7 @@ predefined-items:
                 cycle: false
                 orient: false
 
-그란디플로라_낙화2:
+grandiflora_petalfall_2:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 7
@@ -557,7 +557,7 @@ predefined-items:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - 그란디플로라_피해300
+        - grandiflora_damage_300
     str-cast-self: ""
     effects:
         # 하얀 꽃잎 나선: 높이 6에서 바닥까지 20틱 동안 내려옴 (t = 0..599)
@@ -613,19 +613,19 @@ predefined-items:
 # 피해
 # ===============================================================
 
-그란디플로라_피해200:
+grandiflora_damage_200:
     spell-class: ".targeted.PainSpell"
     helper-spell: true
     damage: 200
     target-players: true
 
-그란디플로라_피해250:
+grandiflora_damage_250:
     spell-class: ".targeted.PainSpell"
     helper-spell: true
     damage: 250
     target-players: true
 
-그란디플로라_피해300:
+grandiflora_damage_300:
     spell-class: ".targeted.PainSpell"
     helper-spell: true
     damage: 300
