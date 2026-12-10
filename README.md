@@ -25,3 +25,6 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
   - `holding`은 숫자 ID만 받습니다: `holding 276`, `holding 276:0`, 이름까지 보려면 `holding 276|&b이름` (공백은 `__`).
   - predefined-items 이름으로 검사하려면 `holdingprecise <이름>` (종류·이름·로어 등이 모두 같아야 통과).
 - 파티클이 안 나오면: EffectLib 설치 여부와 `particle` 이름(`flame` / `FLAME`)을 확인하세요.
+
+## 보조 도구
+`tools/` 에 이펙트 생성 스크립트와 GIF 미리보기 도구가 있습니다. 사용법은 `tools/README.md` 를 보세요.

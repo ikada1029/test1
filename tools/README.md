@@ -1,0 +1,41 @@
+# tools
+
+MagicSpells 3.5 + EffectLib 이펙트를 만들고 미리 보는 보조 스크립트입니다. Python 3 와 `pyyaml`, `Pillow` 가 필요합니다.
+
+```
+pip install pyyaml pillow
+```
+
+## gen_grandiflora.py — 그란디플로라 스킬 이펙트 생성
+
+`MagicSpells/spells-grandiflora.yml` 의 스킬 부분(꽃잎 베기, 만개, 난화, 낙화)을 수식으로 다시 만들어 덮어씁니다.
+파일 앞부분(아이템, 변수, 입력 처리, 오라)과 꽃잎 장막, 피해 스펠은 파일에 있는 그대로 유지합니다.
+
+```
+python3 tools/gen_grandiflora.py MagicSpells/spells-grandiflora.yml
+```
+
+다른 무기를 만들 때 쓸 수 있는 부품 함수:
+
+| 함수 | 만드는 것 |
+|---|---|
+| `two_tone_rose(...)` | 입체 다알리아 한 송이 (꽃심 + 꽃잎 3층, `sky=` 로 거꾸로 매달기, `palette=` 로 색) |
+| `petal_burst(...)` | 빙글빙글 돌며 퍼져 날아가는 꽃잎 |
+| `petal_rain(...)` | 하늘에서 쏟아지는 꽃잎 / 반짝임 |
+| `swing(...)` | 한 번의 휘두르기 궤적 (방향, 기울기, 반경) |
+| `petal_swing(...)` | 꽃잎 모양을 그리는 베기 궤적 |
+| `ring(...)`, `sphere(...)`, `sound(...)` | 고리, 구, 효과음 |
+
+좌표는 EffectLib `orient: true` 기준 **x = 앞, y = 위, z = 옆(+z 오른쪽)** 입니다.
+
+## animate.py — GIF 미리보기
+
+스펠 파일의 이펙트를 틱 단위(지연, 반복 횟수, 반복 간격)로 재생해 3인칭 시점 GIF 로 저장합니다.
+파티클이 남아 있는 시간은 1.12 기준 근삿값이고, 크기·밝기는 대략적인 표현입니다.
+
+```
+python3 tools/animate.py MagicSpells/spells-grandiflora.yml out.gif <스킬>
+```
+
+`<스킬>`: `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura`
+(새 스킬은 파일 아래쪽 `SKILLS` 에 스펠 이름과 시작 틱, 카메라 위치를 추가)
