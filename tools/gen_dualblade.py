@@ -369,16 +369,25 @@ variables:
 # {i}타 - {label}
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 {ITEM}_hit_{i}:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: {GAP}                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-{mods}    spells:
+    spells:
         - {ITEM}_hit_{i}_fx
         - {ITEM}_hit_{i}_area
+        - DELAY 1
+        - {ITEM}_step_{i}
 {extra}    str-cast-self: ""
     str-on-cooldown: ""
+
+{ITEM}_step_{i}:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+{mods}    str-cast-self: ""
 
 {ITEM}_hit_{i}_fx:
     spell-class: ".instant.DummySpell"

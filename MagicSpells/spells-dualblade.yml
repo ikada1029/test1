@@ -100,17 +100,26 @@ dualblade_unlock:
 # 1타 - 정면 십자
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 dualblade_hit_1:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 0.5                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-        - dualblade_combo =1
     spells:
         - dualblade_hit_1_fx
         - dualblade_hit_1_area
+        - DELAY 1
+        - dualblade_step_1
     str-cast-self: ""
     str-on-cooldown: ""
+
+dualblade_step_1:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - dualblade_combo =1
+    str-cast-self: ""
 
 dualblade_hit_1_fx:
     spell-class: ".instant.DummySpell"
@@ -344,17 +353,26 @@ dualblade_hit_1_area:
 # 2타 - 사선 십자
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 dualblade_hit_2:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 0.5                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-        - dualblade_combo =2
     spells:
         - dualblade_hit_2_fx
         - dualblade_hit_2_area
+        - DELAY 1
+        - dualblade_step_2
     str-cast-self: ""
     str-on-cooldown: ""
+
+dualblade_step_2:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - dualblade_combo =2
+    str-cast-self: ""
 
 dualblade_hit_2_fx:
     spell-class: ".instant.DummySpell"
@@ -588,17 +606,26 @@ dualblade_hit_2_area:
 # 3타 - 지면 십자
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 dualblade_hit_3:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 0.5                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-        - dualblade_combo =3
     spells:
         - dualblade_hit_3_fx
         - dualblade_hit_3_area
+        - DELAY 1
+        - dualblade_step_3
     str-cast-self: ""
     str-on-cooldown: ""
+
+dualblade_step_3:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - dualblade_combo =3
+    str-cast-self: ""
 
 dualblade_hit_3_fx:
     spell-class: ".instant.DummySpell"
@@ -990,17 +1017,26 @@ dualblade_hit_3_area:
 # 4타 - 천개 십자
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 dualblade_hit_4:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 0.5                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-        - dualblade_combo =4
     spells:
         - dualblade_hit_4_fx
         - dualblade_hit_4_area
+        - DELAY 1
+        - dualblade_step_4
     str-cast-self: ""
     str-on-cooldown: ""
+
+dualblade_step_4:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - dualblade_combo =4
+    str-cast-self: ""
 
 dualblade_hit_4_fx:
     spell-class: ".instant.DummySpell"
@@ -1250,19 +1286,28 @@ dualblade_hit_4_area:
 # 5타 - 입체 십자
 # ===============================================================
 
+# 콤보 단계는 1틱 뒤에 올림 (DELAY 1 -> step): 우클릭 한 번을 처리하는 동안 변수가 바뀌면
+# 남은 모디파이어가 다음 타까지 연달아 시전하므로, 처리가 끝난 뒤에 바꿈.
 dualblade_hit_5:
     spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 0.5                     # 타 사이 최소 간격 (OP는 무시됨)
-    variable-mods-cast:
-        - dualblade_combo =0
-        - dualblade_locked =1
     spells:
         - dualblade_hit_5_fx
         - dualblade_hit_5_area
+        - DELAY 1
+        - dualblade_step_5
         - dualblade_lock
     str-cast-self: ""
     str-on-cooldown: ""
+
+dualblade_step_5:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - dualblade_combo =0
+        - dualblade_locked =1
+    str-cast-self: ""
 
 dualblade_hit_5_fx:
     spell-class: ".instant.DummySpell"
