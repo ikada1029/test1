@@ -1,0 +1,631 @@
+# MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
+# 화검 그란디플로라 - 연주황에서 하얀색으로 바래는 꽃잎의 검
+#
+# 색 단계: FFA866(연주황) -> FFC499 -> FFE0CC -> 하양(end_rod)
+# 꽃 문양: 장미 곡선 r = cos(5θ) (꽃잎 5장). θ = 0.0209*t, t = 0..149 (반 바퀴에 5장이 다 그려짐)
+#
+# 입력
+#   들고 있을 때     -> 꽃향기 (오라)
+#   우클릭           -> 꽃잎 베기   (앞쪽 부채꼴)
+#   쉬프트 + 우클릭   -> 만개        (원형 범위)
+#   쉬프트 + 좌클릭   -> 꽃바람      (도약 + 착지 범위)
+#   쉬프트 두 번      -> 꽃잎 장막   (저항/재생 버프)
+#   F               -> 낙화        (궁극기)
+#
+# 콘솔에서 가르칠 스펠 (나머지는 helper-spell 이라 가르칠 필요 없음)
+#   c teach <플레이어> 그란디플로라_LM
+#   c teach <플레이어> 그란디플로라_RM
+#   c teach <플레이어> 그란디플로라_SS
+#   c teach <플레이어> 그란디플로라_F
+#   c teach <플레이어> 그란디플로라_오라
+#   c teach <플레이어> 그란디플로라_지급   (검 받기: /c cast 그란디플로라_지급)
+
+predefined-items:
+    그란디플로라:
+        type: "283"                     # 금 검
+        name: "&f&l[ &6&l:: &e&l&o화검 &6&l:: &f&l] &f&l&o그란디플로라"
+        lore:
+          - "&f연주황 꽃잎이 하얗게 바래며 흩날리는 &e&l&o그란디플로라 &f의 검이다."
+          - ""
+          - "     &7&o우클릭 &7:: &6&l&o꽃잎 베기     "
+          - "     &7&o쉬프트 + 우클릭 &7:: &6&l&o만개"
+          - "     &7&o쉬프트 + 좌클릭 &7:: &e&l&o꽃바람"
+          - "     &7&o쉬프트 두 번 &7:: &e&l&o꽃잎 장막"
+          - "     &7&oF &7:: &f&l&o낙화"
+        unbreakable: true
+
+그란디플로라_지급:
+    spell-class: ".instant.ConjureSpell"
+    add-to-inventory: true
+    items:
+        - 그란디플로라 1
+    str-cast-self: "&e화검 그란디플로라&f를 받았습니다."
+
+# ===============================================================
+# 입력 처리
+# ===============================================================
+
+그란디플로라_LM:
+    spell-class: ".MultiSpell"
+    cast-item: 그란디플로라
+    modifiers:
+        - sneaking castinstead 그란디플로라_꽃바람
+    spells:
+        - 그란디플로라_없음
+    str-cast-self: ""
+
+그란디플로라_RM:
+    spell-class: ".MultiSpell"
+    right-click-cast-item: 그란디플로라
+    modifiers:
+        - sneaking castinstead 그란디플로라_만개
+    spells:
+        - 그란디플로라_꽃잎베기(mode=full)
+    str-cast-self: ""
+
+그란디플로라_SS:
+    spell-class: ".PassiveSpell"
+    triggers:
+        - sneak
+    modifiers:
+        - holdingprecise 그란디플로라 required
+        - oncooldown 그란디플로라_SS창 castinstead 그란디플로라_장막
+    spells:
+        - 그란디플로라_SS창(mode=full)
+    str-modifier-failed: ""
+
+그란디플로라_SS창:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    cooldown: 0.4
+    str-cast-self: ""
+    str-on-cooldown: ""
+
+그란디플로라_F:
+    spell-class: ".PassiveSpell"
+    triggers:
+        - swaphanditem
+    cancel-default-action: true
+    modifiers:
+        - holdingprecise 그란디플로라 required
+    spells:
+        - 그란디플로라_낙화(mode=full)
+    str-modifier-failed: ""
+
+그란디플로라_없음:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    str-cast-self: ""
+
+# ===============================================================
+# 꽃향기 (들고 있을 때 오라)
+# ===============================================================
+
+그란디플로라_오라:
+    spell-class: ".PassiveSpell"
+    triggers:
+        - ticks 10
+    spells:
+        - 그란디플로라_오라fx
+    str-cast-self: ""
+
+그란디플로라_오라fx:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    str-cast-self: ""
+    modifiers:
+        - holdingprecise 그란디플로라 required
+    str-modifier-failed: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: CircleEffect
+                particle: redstone
+                color: FFA866
+                radius: 0.6
+                particles: 6
+                speed: 0
+                iterations: 10
+                period: 1
+        2:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: CircleEffect
+                particle: redstone
+                color: FFE0CC
+                radius: 0.9
+                particles: 8
+                speed: 0
+                iterations: 10
+                period: 1
+
+# ===============================================================
+# 우클릭 - 꽃잎 베기: 앞쪽 120도 부채꼴, 안쪽 연주황 -> 바깥쪽 하양
+# 부채꼴: θ = 0.0209*t - 1.047 (t = 0..99 -> -60도 ~ +60도), orient 로 바라보는 방향에 맞춤
+# ===============================================================
+
+그란디플로라_꽃잎베기:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    cooldown: 1.5
+    horizontal-radius: 5
+    vertical-radius: 3
+    cone: 60                            # 정면 기준 좌우 60도
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - 그란디플로라_피해200
+    str-cast-self: ""
+    str-on-cooldown: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "2*sin(0.0209*t-1.047)"
+                yEquation: "1.2"
+                zEquation: "2*cos(0.0209*t-1.047)"
+                particles: 100
+                iterations: 1
+                particle: redstone
+                color: FFA866
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        2:
+            position: caster
+            effect: effectlib
+            delay: 1
+            effectlib:
+                class: EquationEffect
+                xEquation: "3*sin(0.0209*t-1.047)"
+                yEquation: "1.2"
+                zEquation: "3*cos(0.0209*t-1.047)"
+                particles: 100
+                iterations: 1
+                particle: redstone
+                color: FFC499
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        3:
+            position: caster
+            effect: effectlib
+            delay: 2
+            effectlib:
+                class: EquationEffect
+                xEquation: "4*sin(0.0209*t-1.047)"
+                yEquation: "1.2"
+                zEquation: "4*cos(0.0209*t-1.047)"
+                particles: 100
+                iterations: 1
+                particle: redstone
+                color: FFE0CC
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        4:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "5*sin(0.0209*t-1.047)"
+                yEquation: "1.2"
+                zEquation: "5*cos(0.0209*t-1.047)"
+                particles: 60
+                iterations: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+
+# ===============================================================
+# 쉬프트 + 우클릭 - 만개: 발밑에 꽃 문양이 안쪽부터 피어 하얗게 퍼짐
+# ===============================================================
+
+그란디플로라_만개:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    cooldown: 6
+    horizontal-radius: 5
+    vertical-radius: 3
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - 그란디플로라_피해250
+    str-cast-self: ""
+    str-on-cooldown: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "2*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "2*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFA866
+                speed: 0
+                cycle: false
+                orient: false
+        2:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "3*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "3*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFC499
+                speed: 0
+                cycle: false
+                orient: false
+        3:
+            position: caster
+            effect: effectlib
+            delay: 6
+            effectlib:
+                class: EquationEffect
+                xEquation: "4*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "4*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFE0CC
+                speed: 0
+                cycle: false
+                orient: false
+        4:
+            position: caster
+            effect: effectlib
+            delay: 9
+            effectlib:
+                class: EquationEffect
+                xEquation: "5*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "5*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: false
+
+# ===============================================================
+# 쉬프트 + 좌클릭 - 꽃바람: 앞으로 도약, 착지하면 작은 꽃 문양 + 범위 피해
+# ===============================================================
+
+그란디플로라_꽃바람:
+    spell-class: ".instant.LeapSpell"
+    helper-spell: true
+    cooldown: 8
+    forward-velocity: 20                # 10 = 1.0 배
+    upward-velocity: 6
+    cancel-damage: true                 # 낙하 피해 없음
+    land-spell: 그란디플로라_착지
+    str-cast-self: ""
+    str-on-cooldown: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: SphereEffect
+                particle: redstone
+                color: FFC499
+                radius: 1
+                particles: 25
+                speed: 0
+                iterations: 1
+        2:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: SphereEffect
+                particle: end_rod
+                radius: 0.6
+                particles: 8
+                speed: 0
+                iterations: 1
+
+그란디플로라_착지:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 4
+    vertical-radius: 3
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - 그란디플로라_피해250
+    str-cast-self: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "2.5*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "2.5*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFA866
+                speed: 0
+                cycle: false
+                orient: false
+        2:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "3.5*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "3.5*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: false
+
+# ===============================================================
+# 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체
+# ===============================================================
+
+그란디플로라_장막:
+    spell-class: ".MultiSpell"
+    helper-spell: true
+    cooldown: 20
+    spells:
+        - 그란디플로라_저항
+        - 그란디플로라_재생
+    str-cast-self: "&e꽃잎 장막&f이 몸을 감쌉니다."
+    str-on-cooldown: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: SphereEffect
+                particle: redstone
+                color: FFC499
+                radius: 1.5
+                particles: 30
+                speed: 0
+                iterations: 20
+                period: 2
+        2:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: SphereEffect
+                particle: redstone
+                color: FFE0CC
+                radius: 1.8
+                particles: 20
+                speed: 0
+                iterations: 20
+                period: 2
+        3:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: SphereEffect
+                particle: end_rod
+                radius: 2
+                particles: 4
+                speed: 0
+                iterations: 20
+                period: 2
+
+그란디플로라_저항:
+    spell-class: ".targeted.PotionEffectSpell"
+    helper-spell: true
+    type: "11"                          # 저항
+    strength: 1                         # 0 = I, 1 = II
+    duration: 100                       # 틱 (5초)
+    targeted: false
+    str-cast-self: ""
+
+그란디플로라_재생:
+    spell-class: ".targeted.PotionEffectSpell"
+    helper-spell: true
+    type: "10"                          # 재생
+    strength: 0
+    duration: 100
+    targeted: false
+    str-cast-self: ""
+
+# ===============================================================
+# F - 낙화 (궁극기): 큰 꽃 문양 두 겹이 피고(피해), 1초 뒤 하얀 꽃잎이 나선으로 쏟아짐(피해)
+# ===============================================================
+
+그란디플로라_낙화:
+    spell-class: ".MultiSpell"
+    helper-spell: true
+    cooldown: 40
+    spells:
+        - 그란디플로라_낙화1
+        - DELAY 20
+        - 그란디플로라_낙화2
+    str-cast-self: "&f&l낙화"
+    str-on-cooldown: ""
+
+그란디플로라_낙화1:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 7
+    vertical-radius: 3
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - 그란디플로라_피해300
+    str-cast-self: ""
+    effects:
+        1:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "4*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "4*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFA866
+                speed: 0
+                cycle: false
+                orient: false
+        2:
+            position: caster
+            effect: effectlib
+            delay: 4
+            effectlib:
+                class: EquationEffect
+                xEquation: "7*cos(0.1047*t)*cos(0.0209*t)"
+                yEquation: "0.15"
+                zEquation: "7*cos(0.1047*t)*sin(0.0209*t)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFC499
+                speed: 0
+                cycle: false
+                orient: false
+        3:
+            position: caster
+            effect: effectlib
+            delay: 8
+            effectlib:
+                class: EquationEffect
+                xEquation: "7*cos(0.1047*t)*cos(0.0209*t+0.314)"
+                yEquation: "0.15"
+                zEquation: "7*cos(0.1047*t)*sin(0.0209*t+0.314)"
+                particles: 150
+                iterations: 1
+                particle: redstone
+                color: FFE0CC
+                speed: 0
+                cycle: false
+                orient: false
+
+그란디플로라_낙화2:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 7
+    vertical-radius: 4
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - 그란디플로라_피해300
+    str-cast-self: ""
+    effects:
+        # 하얀 꽃잎 나선: 높이 6에서 바닥까지 20틱 동안 내려옴 (t = 0..599)
+        1:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: EquationEffect
+                xEquation: "6*cos(0.5*t)"
+                yEquation: "6-0.01*t"
+                zEquation: "6*sin(0.5*t)"
+                particles: 30
+                iterations: 20
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: false
+        2:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: EquationEffect
+                xEquation: "3.5*cos(0.5*t+3.14)"
+                yEquation: "6-0.01*t"
+                zEquation: "3.5*sin(0.5*t+3.14)"
+                particles: 30
+                iterations: 20
+                period: 1
+                particle: redstone
+                color: FFE0CC
+                speed: 0
+                cycle: false
+                orient: false
+        3:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: EquationEffect
+                xEquation: "5*cos(0.4*t+1.57)"
+                yEquation: "6-0.01*t"
+                zEquation: "5*sin(0.4*t+1.57)"
+                particles: 30
+                iterations: 20
+                period: 1
+                particle: redstone
+                color: FFFFFF
+                speed: 0
+                cycle: false
+                orient: false
+
+# ===============================================================
+# 피해
+# ===============================================================
+
+그란디플로라_피해200:
+    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 200
+    target-players: true
+
+그란디플로라_피해250:
+    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 250
+    target-players: true
+
+그란디플로라_피해300:
+    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 300
+    target-players: true

@@ -11,6 +11,7 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 |---|---|
 | `MagicSpells/spells-holdaura.yml` | 다이아몬드 검을 들고 있으면 발밑에 화염 원 파티클 |
 | `MagicSpells/spells-luna-aura.yml` | 매직 아이템 "루나"(predefined-items)를 들고 있으면 달빛 원 파티클 |
+| `MagicSpells/spells-grandiflora.yml` | 화검 그란디플로라: 연주황→하양 꽃잎 테마, 5입력 스킬 + 오라 |
 | `MagicSpells/spells-input-template.yml` | 매직 아이템 하나에 우클릭 / 쉬프트+우클릭 / 쉬프트+좌클릭 / 쉬프트 두 번 / F 입력을 연결하는 템플릿 |
 
 ## 적용 방법
