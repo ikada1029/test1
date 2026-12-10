@@ -1,7 +1,9 @@
 # MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
 # 화검 그란디플로라 - 연주황에서 하얀색으로 바래는 꽃잎의 검
 #
-# 색 단계: FFA866(연주황) -> FFC499 -> FFE0CC -> 하양(end_rod)
+# 색 단계: FF8C3A(연주황) -> FFA45C(연살구) -> 하양(end_rod)
+# 1.12 의 redstone 먼지는 색에 무작위로 60~100% 밝기를 곱하고 주변 밝기의 영향도 받아서
+# 옅은 파스텔색은 회색·베이지로 탁해짐. 그래서 주황은 채도를 올리고, 밝은색 단계는 스스로 빛나는 end_rod 로 표현.
 # 꽃 문양: 장미 곡선 r = cos(5θ) (꽃잎 5장). θ = 0.0209*t, t = 0..149 (반 바퀴에 5장이 다 그려짐)
 #
 # 입력
@@ -132,7 +134,7 @@ grandiflora_aura_fx:
                 iterations: 10
                 period: 1
                 particle: redstone
-                color: FFA866
+                color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: true
@@ -149,7 +151,7 @@ grandiflora_aura_fx:
                 iterations: 10
                 period: 1
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 speed: 0
                 cycle: false
                 orient: true
@@ -165,8 +167,7 @@ grandiflora_aura_fx:
                 particles: 1
                 iterations: 10
                 period: 1
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: true
@@ -222,7 +223,7 @@ grandiflora_petal_slash:
                 particles: 100
                 iterations: 1
                 particle: redstone
-                color: FFA866
+                color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: true
@@ -239,7 +240,7 @@ grandiflora_petal_slash:
                 particles: 100
                 iterations: 1
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 speed: 0
                 cycle: false
                 orient: true
@@ -255,8 +256,7 @@ grandiflora_petal_slash:
                 zEquation: "4*cos(0.0209*t-1.047)"
                 particles: 100
                 iterations: 1
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: true
@@ -310,7 +310,7 @@ grandiflora_bloom:
                 particles: 150
                 iterations: 1
                 particle: redstone
-                color: FFA866
+                color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: false
@@ -326,7 +326,7 @@ grandiflora_bloom:
                 particles: 150
                 iterations: 1
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 speed: 0
                 cycle: false
                 orient: false
@@ -341,8 +341,7 @@ grandiflora_bloom:
                 zEquation: "4*cos(0.1047*t)*sin(0.0209*t)"
                 particles: 150
                 iterations: 1
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: false
@@ -383,7 +382,7 @@ grandiflora_flower_gust:
             effectlib:
                 class: SphereEffect
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 radius: 1
                 particles: 25
                 speed: 0
@@ -425,7 +424,7 @@ grandiflora_gust_land:
                 particles: 150
                 iterations: 1
                 particle: redstone
-                color: FFA866
+                color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: false
@@ -465,7 +464,7 @@ grandiflora_veil:
             effectlib:
                 class: SphereEffect
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 radius: 1.5
                 particles: 30
                 speed: 0
@@ -476,8 +475,7 @@ grandiflora_veil:
             effect: effectlib
             effectlib:
                 class: SphereEffect
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 radius: 1.8
                 particles: 20
                 speed: 0
@@ -554,7 +552,7 @@ grandiflora_petalfall_1:
                 particles: 150
                 iterations: 1
                 particle: redstone
-                color: FFA866
+                color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: false
@@ -570,7 +568,7 @@ grandiflora_petalfall_1:
                 particles: 150
                 iterations: 1
                 particle: redstone
-                color: FFC499
+                color: FFA45C
                 speed: 0
                 cycle: false
                 orient: false
@@ -585,8 +583,7 @@ grandiflora_petalfall_1:
                 zEquation: "7*cos(0.1047*t)*sin(0.0209*t+0.314)"
                 particles: 150
                 iterations: 1
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: false
@@ -632,8 +629,7 @@ grandiflora_petalfall_2:
                 particles: 30
                 iterations: 20
                 period: 1
-                particle: redstone
-                color: FFE0CC
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: false
@@ -648,8 +644,7 @@ grandiflora_petalfall_2:
                 particles: 30
                 iterations: 20
                 period: 1
-                particle: redstone
-                color: FFFFFF
+                particle: end_rod
                 speed: 0
                 cycle: false
                 orient: false
