@@ -1439,7 +1439,7 @@ grandiflora_damage_150:
     target-players: true
 
 # ===============================================================
-# 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체 (중심 높이 1.4, 반경 1.2~1.5)
+# 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 회전하는 달걀형 꽃잎 장막 (높이 0.1 ~ 2.1)
 # ===============================================================
 
 grandiflora_veil:
@@ -1454,43 +1454,54 @@ grandiflora_veil:
     str-cast-self: "&e꽃잎 장막&f이 몸을 감쌉니다."
     str-on-cooldown: ""
     effects:
+    # 몸을 감싸는 세로 달걀형 장막 (중심 높이 1.1, 바닥 0.1 ~ 머리 위 2.1), 2초 동안 천천히 회전
         1:
             position: caster
             effect: effectlib
-            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
-                class: SphereEffect
-                particle: redstone
-                color: FFA45C
-                radius: 1.2
+                class: EquationEffect
+                xEquation: "1.15*sqrt(1-(1-2*((t-30*floor(t/30))+0.5)/30)^2)*cos((2.39996*(t-30*floor(t/30))+0.12*floor(t/30)))"
+                yEquation: "1.1+1.0*(1-2*((t-30*floor(t/30))+0.5)/30)"
+                zEquation: "1.15*sqrt(1-(1-2*((t-30*floor(t/30))+0.5)/30)^2)*sin((2.39996*(t-30*floor(t/30))+0.12*floor(t/30)))"
                 particles: 30
-                speed: 0
                 iterations: 20
                 period: 2
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: false
         2:
             position: caster
             effect: effectlib
-            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
-                class: SphereEffect
-                particle: end_rod
-                radius: 1.35
+                class: EquationEffect
+                xEquation: "1.4*sqrt(1-(1-2*((t-20*floor(t/20))+0.5)/20)^2)*cos((2.39996*(t-20*floor(t/20))+-0.09*floor(t/20)))"
+                yEquation: "1.1+1.0*(1-2*((t-20*floor(t/20))+0.5)/20)"
+                zEquation: "1.4*sqrt(1-(1-2*((t-20*floor(t/20))+0.5)/20)^2)*sin((2.39996*(t-20*floor(t/20))+-0.09*floor(t/20)))"
                 particles: 20
-                speed: 0
                 iterations: 20
                 period: 2
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: false
         3:
             position: caster
             effect: effectlib
-            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
-                class: SphereEffect
-                particle: end_rod
-                radius: 1.5
-                particles: 4
-                speed: 0
+                class: EquationEffect
+                xEquation: "1.55*sqrt(1-(1-2*((t-5*floor(t/5))+0.5)/5)^2)*cos((2.39996*(t-5*floor(t/5))+0.2*floor(t/5)))"
+                yEquation: "1.1+1.0*(1-2*((t-5*floor(t/5))+0.5)/5)"
+                zEquation: "1.55*sqrt(1-(1-2*((t-5*floor(t/5))+0.5)/5)^2)*sin((2.39996*(t-5*floor(t/5))+0.2*floor(t/5)))"
+                particles: 5
                 iterations: 20
                 period: 2
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: false
         40:
             position: caster
             effect: effectlib
@@ -1498,7 +1509,7 @@ grandiflora_veil:
             effectlib:
                 class: EquationEffect
                 xEquation: "(1.6+(2.52*(0.75+0.35*sin(3*floor((t-60*floor(t/60))/6)+1)))*(1-(1-(floor(t/60)/7))^2))*cos((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6))))+(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*cos(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))-(0.2*sin((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6))*(1-((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)^2))*sin(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))"
-                yEquation: "1.2+0.12*7*(1-(1-(floor(t/60)/7))^2)*0.6-0.9*(floor(t/60)/7)^2+0.12*sin(1.6*floor(t/60)+floor((t-60*floor(t/60))/6))+0.3*(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*sin(1.1*floor(t/60)+floor((t-60*floor(t/60))/6))"
+                yEquation: "0.9+0.12*7*(1-(1-(floor(t/60)/7))^2)*0.6-0.9*(floor(t/60)/7)^2+0.12*sin(1.6*floor(t/60)+floor((t-60*floor(t/60))/6))+0.3*(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*sin(1.1*floor(t/60)+floor((t-60*floor(t/60))/6))"
                 zEquation: "(1.6+(2.52*(0.75+0.35*sin(3*floor((t-60*floor(t/60))/6)+1)))*(1-(1-(floor(t/60)/7))^2))*sin((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6))))+(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*sin(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))+(0.2*sin((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6))*(1-((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)^2))*cos(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))"
                 particles: 60
                 iterations: 7
@@ -1515,7 +1526,7 @@ grandiflora_veil:
             effectlib:
                 class: EquationEffect
                 xEquation: "(1.8+(2.31*(0.75+0.35*sin(3*floor((t-36*floor(t/36))/6)+1)))*(1-(1-(floor(t/36)/7))^2))*cos((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6))))+(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*cos(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))-(0.2*sin((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6))*(1-((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)^2))*sin(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))"
-                yEquation: "1.4+0.12*7*(1-(1-(floor(t/36)/7))^2)*0.6-0.9*(floor(t/36)/7)^2+0.12*sin(1.6*floor(t/36)+floor((t-36*floor(t/36))/6))+0.3*(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*sin(1.1*floor(t/36)+floor((t-36*floor(t/36))/6))"
+                yEquation: "1.0+0.12*7*(1-(1-(floor(t/36)/7))^2)*0.6-0.9*(floor(t/36)/7)^2+0.12*sin(1.6*floor(t/36)+floor((t-36*floor(t/36))/6))+0.3*(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*sin(1.1*floor(t/36)+floor((t-36*floor(t/36))/6))"
                 zEquation: "(1.8+(2.31*(0.75+0.35*sin(3*floor((t-36*floor(t/36))/6)+1)))*(1-(1-(floor(t/36)/7))^2))*sin((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6))))+(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*sin(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))+(0.2*sin((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6))*(1-((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)^2))*cos(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))"
                 particles: 36
                 iterations: 7
