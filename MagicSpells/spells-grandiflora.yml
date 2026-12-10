@@ -5,7 +5,7 @@
 # 꽃 문양: 장미 곡선 r = cos(5θ) (꽃잎 5장). θ = 0.0209*t, t = 0..149 (반 바퀴에 5장이 다 그려짐)
 #
 # 입력
-#   들고 있을 때     -> 꽃향기 (오라)
+#   들고 있을 때     -> 꽃향기 (검날에서 꽃잎이 떨어짐)
 #   우클릭           -> 꽃잎 베기   (앞쪽 부채꼴)
 #   쉬프트 + 우클릭   -> 만개        (원형 범위)
 #   쉬프트 + 좌클릭   -> 꽃바람      (도약 + 착지 범위)
@@ -117,31 +117,76 @@ grandiflora_aura_fx:
     modifiers:
         - holdingprecise grandiflora required
     str-modifier-failed: ""
+    # 오른손 검의 날에서 꽃잎이 살랑이며 떨어짐 (orient: 정면 +z, 오른쪽 -x)
+    # 시작점은 날의 뿌리(낮고 가까움) -> 끝(높고 멂). t = 0..9 동안 아래로 떨어지며 좌우로 흔들림
     effects:
         1:
             position: caster
             effect: effectlib
             effectlib:
-                class: CircleEffect
-                particle: redstone
-                color: FFA866
-                radius: 0.6
-                particles: 6
-                speed: 0
+                class: EquationEffect
+                xEquation: "-0.35+0.08*sin(0.9*t+0)"
+                yEquation: "1.15-0.07*t"
+                zEquation: "0.35+0.04*cos(0.7*t+0)"
+                particles: 1
                 iterations: 10
                 period: 1
+                particle: redstone
+                color: FFA866
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
         2:
             position: caster
             effect: effectlib
             effectlib:
-                class: CircleEffect
-                particle: redstone
-                color: FFE0CC
-                radius: 0.9
-                particles: 8
-                speed: 0
+                class: EquationEffect
+                xEquation: "-0.38+0.1*sin(0.9*t+2)"
+                yEquation: "1.35-0.08*t"
+                zEquation: "0.55+0.04*cos(0.7*t+2)"
+                particles: 1
                 iterations: 10
                 period: 1
+                particle: redstone
+                color: FFC499
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        3:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.4+0.12*sin(0.9*t+4)"
+                yEquation: "1.55-0.09*t"
+                zEquation: "0.75+0.04*cos(0.7*t+4)"
+                particles: 1
+                iterations: 10
+                period: 1
+                particle: redstone
+                color: FFE0CC
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        4:
+            position: caster
+            effect: effectlib
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.42+0.1*sin(0.9*t+1)"
+                yEquation: "1.7-0.1*t"
+                zEquation: "0.9+0.04*cos(0.7*t+1)"
+                particles: 1
+                iterations: 10
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
 
 # ===============================================================
 # 우클릭 - 꽃잎 베기: 앞쪽 120도 부채꼴, 안쪽 연주황 -> 바깥쪽 하양
