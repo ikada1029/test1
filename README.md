@@ -10,6 +10,7 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 | 파일 | 설명 |
 |---|---|
 | `MagicSpells/spells-holdaura.yml` | 다이아몬드 검을 들고 있으면 발밑에 화염 원 파티클 |
+| `MagicSpells/spells-luna-aura.yml` | 매직 아이템 "루나"(predefined-items)를 들고 있으면 달빛 원 파티클 |
 
 ## 적용 방법
 1. `MagicSpells/` 안의 `spells-*.yml` 파일을 서버의 `plugins/MagicSpells/` 에 복사
