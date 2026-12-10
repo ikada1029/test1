@@ -101,116 +101,144 @@ def ring(slot, R, y, n, particle="end_rod", color=None, delay=0):
     return eq(slot, f"{R}*cos({a}*t)", y, f"{R}*sin({a}*t)", n, delay=delay, orient=False, **kw)
 
 
-# ------------------------------------------------------------------ 3D arcs around the body
-# A blade swing is a great arc around the body centre (height H). Its plane is set by
-#   roll: 0 = vertical plane through forward/up (an overhead swing),
-#         90 = horizontal plane (a level spin), 45 / -45 = diagonals
-#   yaw:  turns the whole plane around the vertical axis (0 = facing forward)
-# and the blade runs from angle th0 to th1 inside that plane, where angle 0 points forward and
-# +90 points up (roll 0) or to the right (roll 90).
-# Point: p = r*(cos th * e1 + sin th * e2), e1 = forward, e2 = (0, cos roll, sin roll), then yaw.
-H = 1.0
+# ------------------------------------------------------------------ one continuous blade path
+# The blade tip runs on a sphere of radius R around the body centre (height H, squashed
+# vertically by VY so it never digs into the ground) without ever
+# stopping: the path is a chain of great-circle arcs, each starting exactly where the previous
+# one ended and heading in the previous end direction turned by `turn` degrees around the tip.
+# The five hits continue the same path, so the end of hit n is the start of hit n+1.
+# Vectors are in the EffectLib orient frame: x = forward, y = up, z = side (+z = right).
+H = 1.55                   # centre height of the blade space
+R = 3.0                    # horizontal reach
+VY = 0.5                   # vertical squash: the tip stays between y = H - R*VY (ground) and H + R*VY
+DEG_PER_TICK = 40          # blade speed: about 0.25 s for a 200 degree arc
+PER_TICK = 15              # points per strand per tick
 
 
-def arc3d(slot, palette, yaw, roll, th0, th1, R, delay, ticks=5, n=75, width=0.7, h=H,
-          embers=True):
-    """One thick crescent blade trail around the body, drawn over `ticks`, fattest in the
-    middle and tapered at both ends: deep red inside -> red -> bright edge (white end_rod),
-    with embers flicking off the outer edge. Uses slots slot .. slot+4."""
-    cyw, syw = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-    cr, sr = math.cos(math.radians(roll)), math.sin(math.radians(roll))
-    t0, t1 = math.radians(th0), math.radians(th1)
-    s_ = f"(t/{n})"
-    th = f"({round(t0, 4)}+{round(t1 - t0, 4)}*{s_})"
-    pinch = f"sin(3.1416*{s_})"
+def _norm(v):
+    m = math.sqrt(sum(c * c for c in v))
+    return tuple(c / m for c in v)
 
-    def point(r):
-        px = f"({r}*cos({th}))"
-        py = f"({r}*sin({th})*{round(cr, 4)})"
-        pz = f"({r}*sin({th})*{round(sr, 4)})"
-        x = f"{round(cyw, 4)}*{px}-{round(syw, 4)}*{pz}"
-        z = f"{round(syw, 4)}*{px}+{round(cyw, 4)}*{pz}"
-        return x, f"{h}+{py}", z
 
+def _cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _arc_min_y(P, Q, sweep):
+    return min(H + R * VY * (P[1] * math.cos(math.radians(a)) + Q[1] * math.sin(math.radians(a)))
+               for a in range(0, int(sweep) + 1, 5))
+
+
+class Blade:
+    """Keeps the tip position P (unit) and heading Q (unit, perpendicular to P)."""
+
+    def __init__(self, P, heading):
+        self.P = _norm(P)
+        d = sum(a * b for a, b in zip(heading, self.P))
+        self.Q = _norm(tuple(h - d * p for h, p in zip(heading, self.P)))
+
+    def plan(self, turn, sweep):
+        """Turn the heading by +-turn (whichever keeps the arc higher above the ground),
+        return the arc (P, Q, sweep) and advance to its end."""
+        best = None
+        for sgn in ((1, -1) if turn else (1,)):
+            b = math.radians(turn * sgn)
+            Q = tuple(q * math.cos(b) + c * math.sin(b) for q, c in zip(self.Q, _cross(self.P, self.Q)))
+            y = _arc_min_y(self.P, Q, sweep)
+            if best is None or y > best[0]:
+                best = (y, Q)
+        Q = best[1]
+        f = math.radians(sweep)
+        P0 = self.P
+        self.P = _norm(tuple(p * math.cos(f) + q * math.sin(f) for p, q in zip(P0, Q)))
+        self.Q = _norm(tuple(-p * math.sin(f) + q * math.cos(f) for p, q in zip(P0, Q)))
+        return P0, Q, sweep
+
+
+def draw_path(slot, palette, arcs, delay, mirror=False, width=0.7, embers=True):
+    """Draw a list of (P, Q, sweep) arcs back to back as one continuous thick crescent:
+    deep red inside -> red -> bright white edge, tapered only at the very start and end of the
+    whole path, with embers off the outer edge. mirror flips left/right (z -> -z) for the
+    second blade. Returns (text, next free slot, total ticks)."""
     out = ""
-    strands = ((-1.0, dict(color=palette[0]), n), (-0.45, dict(color=palette[0]), n),
-               (0.1, dict(color=palette[1]), n), (0.55, dict(particle="end_rod"), n // 2))
-    for k, (f, kw, cnt) in enumerate(strands):
-        r = f"({R}+{round(f * width, 3)}*{pinch})"
-        x, y, z = point(r)
-        if cnt != n:  # fewer white points: stretch t so the edge still spans the whole arc
-            x, y, z = (e.replace("(t/", f"(t*{n // cnt}/") for e in (x, y, z))
-        out += eq(slot + k, x, y, z, cnt // ticks, ticks, delay=delay, **kw)
-    if embers:
-        r = f"({R}+{round(0.6 * width, 3)}+0.35*sin(7.3*t))"
-        x, y, z = point(r)
-        x, y, z = (e.replace("(t/", "(t*5/") for e in (x, y, z))
-        out += eq(slot + 4, x, y, z, max(1, n // 5 // ticks), ticks, delay=delay + 1,
-                  particle="flame")
-    return out
+    total = sum(sw for _, _, sw in arcs)
+    done = 0.0
+    tick = delay
+    zs = -1 if mirror else 1
+    for P, Q, sweep in arcs:
+        ticks = max(2, round(sweep / DEG_PER_TICK))
+        n = ticks * PER_TICK
+        f = f"({round(math.radians(sweep), 4)}*t/{n})"
+        # taper over the whole path: progress g goes 0 -> 1 across all arcs of this hit
+        g = f"(({round(done / total, 4)}+{round(sweep / total, 4)}*t/{n}))"
+        pinch = f"(sin(3.1416*{g})^0.6)"
+        for k, (fr, kw, every) in enumerate(((-1.0, dict(color=palette[0]), 1),
+                                            (-0.45, dict(color=palette[0]), 1),
+                                            (0.1, dict(color=palette[1]), 1),
+                                            (0.55, dict(particle="end_rod"), 2))):
+            r = f"({R}+{round(fr * width, 3)}*{pinch})"
+            ff = f.replace("t/", f"t*{every}/") if every > 1 else f
+            gg = g.replace("t/", f"t*{every}/") if every > 1 else g
+            rr = r.replace(g, gg)
+            x = f"{rr}*({round(P[0], 4)}*cos({ff})+{round(Q[0], 4)}*sin({ff}))"
+            y = f"{H}+{VY}*{rr}*({round(P[1], 4)}*cos({ff})+{round(Q[1], 4)}*sin({ff}))"
+            z = f"{zs}*{rr}*({round(P[2], 4)}*cos({ff})+{round(Q[2], 4)}*sin({ff}))"
+            out += eq(slot, x, y, z, PER_TICK // every, ticks, delay=tick, **kw)
+            slot += 1
+        if embers:
+            fe = f.replace("t/", "t*5/")
+            re_ = f"({R}+{round(0.6 * width, 3)}+0.35*sin(7.3*t))"
+            x = f"{re_}*({round(P[0], 4)}*cos({fe})+{round(Q[0], 4)}*sin({fe}))"
+            y = f"{H}+{VY}*{re_}*({round(P[1], 4)}*cos({fe})+{round(Q[1], 4)}*sin({fe}))"
+            z = f"{zs}*{re_}*({round(P[2], 4)}*cos({fe})+{round(Q[2], 4)}*sin({fe}))"
+            out += eq(slot, x, y, z, max(1, PER_TICK // 5), ticks, delay=tick + 1, particle="flame")
+            slot += 1
+        done += sweep
+        tick += ticks
+    return out, slot, tick - delay
 
 
-def burst(slot, R, n, delay, h=H):
+def burst(slot, Rb, n, delay, h=H):
     """Embers and sparkles thrown out on a sphere around the body (Fibonacci points)."""
     v = f"(1-2*(t+0.5)/{n})"
     rr = f"sqrt(1-{v}^2)"
-    return (eq(slot, f"{R}*{rr}*cos(2.39996*t)", f"{h}+0.8*{R}*{v}", f"{R}*{rr}*sin(2.39996*t)",
+    return (eq(slot, f"{Rb}*{rr}*cos(2.39996*t)", f"{h}+0.8*{Rb}*{v}", f"{Rb}*{rr}*sin(2.39996*t)",
                n, delay=delay, particle="flame", orient=False)
-            + eq(slot + 1, f"{R * 1.15}*{rr}*cos(2.39996*t+1)", f"{h}+0.8*{R * 1.15}*{v}",
-                 f"{R * 1.15}*{rr}*sin(2.39996*t+1)", n // 2, delay=delay + 1, particle="end_rod",
+            + eq(slot + 1, f"{Rb * 1.15}*{rr}*cos(2.39996*t+1)", f"{h}+0.8*{Rb * 1.15}*{v}",
+                 f"{Rb * 1.15}*{rr}*sin(2.39996*t+1)", n // 2, delay=delay + 1, particle="end_rod",
                  orient=False))
 
 
 # ------------------------------------------------------------------ the five hits
-# Each hit: the two blades of the pair cut arcs in different planes, together forming a cross
-# in 3D around the body. Damage is all around (the arcs wrap the body).
+# One blade path through all five hits: (turn, sweep) per arc. The left blade follows the
+# mirror image one tick later, so the pair keeps crossing in front of and behind the body.
+# Damage is all around (the path wraps the body).
+SCRIPT = [
+    ("휘감아 내려베기", [(0, 200), (90, 160)], 60),             # overhead down, then around
+    ("역회전 교차", [(110, 200), (80, 180)], 60),
+    ("상하 연속 베기", [(90, 220), (100, 200)], 60),
+    ("자이로 회전", [(50, 320)], 60),
+    ("끝없는 난무", [(80, 180), (90, 180), (90, 180), (70, 240)], 150),
+]
+blade = Blade((-0.45, 0.85, 0.25), (1.0, 0.0, 0.0))   # start: above and behind, heading forward
 HITS = []
-
-# 1: cross - an overhead vertical cut from behind over the head down to the front,
-#    then a level cut wrapping from back-left around the front to back-right
-fx = arc3d(1, RIGHT, 0, 0, 150, -15, 3.0, 0)
-fx += arc3d(6, LEFT, 0, 90, -160, 160, 3.0, 4)
-fx += sound(11, "entity.player.attack.sweep", 0.9, 0.8)
-fx += sound(12, "entity.player.attack.sweep", 0.9, 1.0, delay=4)
-HITS.append(("십자 베기", fx, 60, None, 4.5))
-
-# 2: X - two diagonal planes crossing, one rising, one falling
-fx = arc3d(1, RIGHT, 0, 45, -140, 150, 3.1, 0)
-fx += arc3d(6, LEFT, 0, -45, 140, -150, 3.1, 3)
-fx += sound(11, "entity.player.attack.sweep", 0.9, 0.9)
-fx += sound(12, "entity.player.attack.sweep", 0.9, 1.1, delay=3)
-HITS.append(("X 교차", fx, 60, None, 4.5))
-
-# 3: windmill - vertical cuts on both flanks, turned 60 degrees left and right,
-#    one rising from below-behind, one falling from overhead
-fx = arc3d(1, RIGHT, 60, 0, -20, 200, 2.9, 0)
-fx += arc3d(6, LEFT, -60, 0, 200, -20, 2.9, 2)
-fx += sound(11, "entity.player.attack.sweep", 0.8, 1.1)
-fx += sound(12, "entity.player.attack.strong", 0.7, 0.9, delay=3)
-HITS.append(("풍차 베기", fx, 60, None, 4.5))
-
-# 4: gyroscope - a full level spin and a full spin on a steep tilted plane, opposite directions
-fx = arc3d(1, RIGHT, 0, 90, 180, -180, 3.0, 0, ticks=7, n=105)
-fx += arc3d(6, LEFT, 90, 60, -180, 180, 3.2, 2, ticks=7, n=105)
-fx += sound(11, "entity.player.attack.sweep", 0.9, 0.8)
-fx += sound(12, "entity.player.attack.sweep", 0.9, 0.9, delay=4)
-HITS.append(("자이로 회전", fx, 60, None, 4.5))
-
-# 5: great cross - four big cuts in quick succession wrapping the body in every direction
-#    (overhead, level, both diagonals), then embers burst out on a sphere
-fx = arc3d(1, RIGHT, 0, 0, 160, -15, 3.6, 0, width=0.9)
-fx += arc3d(6, LEFT, 0, 90, -170, 170, 3.6, 3, width=0.9)
-fx += arc3d(11, RIGHT, 30, 45, -150, 160, 3.8, 6, width=0.9)
-fx += arc3d(16, LEFT, -30, -45, 150, -160, 3.8, 9, width=0.9)
-fx += burst(21, 3.0, 40, 15)
-fx += eq(23, "2.8*cos(0.5236*t)", "1.0", "2.8*sin(0.5236*t)", 12, delay=15,
-         particle="sweep_attack", orient=False)
-fx += sound(24, "entity.player.attack.sweep", 1.0, 0.7)
-fx += sound(25, "entity.player.attack.sweep", 1.0, 0.8, delay=3)
-fx += sound(26, "entity.player.attack.sweep", 1.0, 0.9, delay=6)
-fx += sound(27, "entity.player.attack.sweep", 1.0, 1.0, delay=9)
-fx += sound(28, "entity.player.attack.crit", 0.9, 0.8, delay=15)
-HITS.append(("대십자 난무", fx, 150, None, 5.5))
+for idx, (label, steps, dmg) in enumerate(SCRIPT):
+    arcs = [blade.plan(turn, sweep) for turn, sweep in steps]
+    last = idx == len(SCRIPT) - 1
+    fx, slot, length = draw_path(1, RIGHT, arcs, 0, width=0.9 if last else 0.7)
+    more, slot, _ = draw_path(slot, LEFT, arcs, 1, mirror=True, width=0.9 if last else 0.7)
+    fx += more
+    t = 0
+    for _, sweep in steps:                           # a swish at the start of every arc
+        fx += sound(slot, "entity.player.attack.sweep", 0.9, round(0.8 + 0.1 * (t % 4), 2), delay=t)
+        slot += 1
+        t += max(2, round(sweep / DEG_PER_TICK))
+    if last:
+        fx += burst(slot, 3.0, 40, length + 1)
+        fx += eq(slot + 2, "2.8*cos(0.5236*t)", "1.0", "2.8*sin(0.5236*t)", 12, delay=length + 1,
+                 particle="sweep_attack", orient=False)
+        fx += sound(slot + 3, "entity.player.attack.crit", 0.9, 0.8, delay=length + 1)
+    HITS.append((label, fx, dmg, None, 5.5 if last else 4.5))
 
 def build():
     out = [f"""# MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
@@ -218,8 +246,9 @@ def build():
 #   칼날 색: 진홍 {RIGHT[0]} / {RIGHT[1]}, {LEFT[0]} / {LEFT[1]}, 심은 하양
 #
 # 우클릭 (엔티티에 대고 눌러도 동일): 5연속 콤보, 누를 때마다 다음 베기
-#   1 십자 베기 -> 2 X 교차 -> 3 풍차 베기 -> 4 자이로 회전 -> 5 대십자 난무
-#   두 칼날이 몸을 중심으로 위아래·사방의 여러 면을 크게 휘감아 베며, 서로 다른 면이 3차원 십자로 교차
+#   1 휘감아 내려베기 -> 2 역회전 교차 -> 3 상하 연속 베기 -> 4 자이로 회전 -> 5 끝없는 난무
+#   칼끝이 몸을 휘감는 하나의 끊기지 않는 궤적: 원호마다 직전 원호의 끝에서 이어 시작하고,
+#   n타의 끝이 n+1타의 시작. 왼손 칼날은 좌우 대칭 궤적으로 따라와 앞뒤에서 계속 교차.
 #   5타가 나간 뒤 {LOCK_TICKS // 20}초 동안 잠김 (쿨타임). 1~4타 사이에는 쿨타임 없음.
 #   콤보/잠금은 플레이어 변수로 관리 -> OP(magicspells.nocooldown)도 똑같이 적용됨.
 #

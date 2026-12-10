@@ -170,9 +170,10 @@ SKILLS = {
               dict(cam=(-8.0, 5.0, 0.0), look=(2.0, 0.8, 0.0))),
     "flurry": ("난화 (쉬프트 + 좌클릭): 꽃잎 모양 베기로 꽃 그리기", [("grandiflora_flurry_fx", 0, (0, 0, 0))], 56,
                dict(cam=(-6.5, 6.5, 0.0), look=(1.0, 0.3, 0.0))),
-    "dual_combo": ("쌍검 우클릭 5연격 (약 0.8초 간격으로 누름)",
-                   [(f"dualblade_hit_{i}_fx", 16 * (i - 1), (0, 0, 0)) for i in range(1, 6)], 100,
-                   dict(cam=(-6.5, 3.4, 4.0), look=(0.5, 1.0, 0.0))),
+    "dual_combo": ("쌍검 우클릭 5연격 (끊김 없이 이어 누름)",
+                   [(f"dualblade_hit_{i + 1}_fx", st, (0, 0, 0))
+                    for i, st in enumerate((0, 11, 23, 36, 46))], 92,
+                   dict(cam=(-6.5, 3.6, 4.0), look=(0.5, 1.3, 0.0))),
     "veil": ("꽃잎 장막 (쉬프트 두 번)", [("grandiflora_veil", 0, (0, 0, 0))], 50,
              dict(cam=(-4.5, 2.8, 0.0), look=(0.0, 1.0, 0.0))),
     "petalfall": ("낙화 (F)", [("grandiflora_petalfall_1", 0, (0, 0, 0)),
