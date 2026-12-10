@@ -1439,7 +1439,7 @@ grandiflora_damage_150:
     target-players: true
 
 # ===============================================================
-# 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체
+# 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체 (중심 높이 1.4, 반경 1.2~1.5)
 # ===============================================================
 
 grandiflora_veil:
@@ -1457,11 +1457,12 @@ grandiflora_veil:
         1:
             position: caster
             effect: effectlib
+            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
                 class: SphereEffect
                 particle: redstone
                 color: FFA45C
-                radius: 1.5
+                radius: 1.2
                 particles: 30
                 speed: 0
                 iterations: 20
@@ -1469,10 +1470,11 @@ grandiflora_veil:
         2:
             position: caster
             effect: effectlib
+            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
                 class: SphereEffect
                 particle: end_rod
-                radius: 1.8
+                radius: 1.35
                 particles: 20
                 speed: 0
                 iterations: 20
@@ -1480,10 +1482,11 @@ grandiflora_veil:
         3:
             position: caster
             effect: effectlib
+            height-offset: 1.4              # 구체 중심을 발밑이 아니라 몸 위로 (땅에 묻히지 않게)
             effectlib:
                 class: SphereEffect
                 particle: end_rod
-                radius: 2
+                radius: 1.5
                 particles: 4
                 speed: 0
                 iterations: 20
