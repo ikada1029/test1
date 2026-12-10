@@ -9,8 +9,8 @@
 # 입력
 #   들고 있을 때     -> 꽃향기 (검날에서 1초마다 꽃잎 두 장이 떨어짐)
 #   우클릭 (엔티티에 대고 눌러도 동일) -> 꽃잎 베기   (오른쪽 위 -> 왼쪽 아래, 다음 우클릭은 왼쪽 위 -> 오른쪽 아래로 번갈아)
-#   쉬프트 + 우클릭   -> 만개        (원형 범위)
-#   쉬프트 + 좌클릭   -> 꽃바람      (도약 + 착지 범위)
+#   쉬프트 + 우클릭   -> 만개        (봉오리 -> 개화, 반경 5 피해 + 띄우기)
+#   쉬프트 + 좌클릭   -> 난화        (사방 연속 베기 6회 + 360도 회전베기)
 #   쉬프트 두 번      -> 꽃잎 장막   (저항/재생 버프)
 #   F               -> 낙화        (궁극기)
 #
@@ -27,7 +27,7 @@ predefined-items:
           - ""
           - "     &7&o우클릭 &7:: &6&l&o꽃잎 베기     "
           - "     &7&o쉬프트 + 우클릭 &7:: &6&l&o만개"
-          - "     &7&o쉬프트 + 좌클릭 &7:: &e&l&o꽃바람"
+          - "     &7&o쉬프트 + 좌클릭 &7:: &e&l&o난화"
           - "     &7&o쉬프트 두 번 &7:: &e&l&o꽃잎 장막"
           - "     &7&oF &7:: &f&l&o낙화"
         unbreakable: true
@@ -63,7 +63,7 @@ grandiflora_lm:
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     cast-item: grandiflora
     modifiers:
-        - sneaking castinstead grandiflora_flower_gust
+        - sneaking castinstead grandiflora_flurry
     spells:
         - grandiflora_none
     str-cast-self: ""
@@ -575,30 +575,113 @@ grandiflora_petal_slash_b:
             pitch: 1.8
 
 # ===============================================================
-# 쉬프트 + 우클릭 - 만개
+# 쉬프트 + 우클릭 - 만개: 봉오리 -> 개화 + 띄우기
 # ===============================================================
 
-# 만개: 땅에서 위로 피어나는 단일기 (반경 5)
+# 만개: 봉오리 -> 개화 (0.4초 뒤 반경 5, 250 피해 + 띄우기)
 grandiflora_bloom:
-    spell-class: ".targeted.AreaEffectSpell"
+    spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 6
-    str-on-cooldown: ""
-    horizontal-radius: 5
-    vertical-radius: 3
-    max-targets: 50
-    point-blank: true
-    target-caster: false
-    target-invisible-players: false
-    fail-if-no-targets: false
     spells:
-        - grandiflora_damage_250
+        - grandiflora_bloom_fx
+        - DELAY 8
+        - grandiflora_bloom_hit
+    str-cast-self: ""
+    str-on-cooldown: ""
+
+grandiflora_bloom_fx:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
     str-cast-self: ""
     effects:
         1:
             position: caster
             effect: effectlib
             delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "(0.3+2.4*(1-t/48))*cos(0.0+0.2*t)"
+                yEquation: "0.2+1.8*t/48"
+                zEquation: "(0.3+2.4*(1-t/48))*sin(0.0+0.2*t)"
+                particles: 6
+                iterations: 8
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: false
+        2:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "(0.3+2.4*(1-t/48))*cos(2.0944+0.2*t)"
+                yEquation: "0.2+1.8*t/48"
+                zEquation: "(0.3+2.4*(1-t/48))*sin(2.0944+0.2*t)"
+                particles: 6
+                iterations: 8
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: false
+        3:
+            position: caster
+            effect: effectlib
+            delay: 0
+            effectlib:
+                class: EquationEffect
+                xEquation: "(0.3+2.4*(1-t/48))*cos(4.1888+0.2*t)"
+                yEquation: "0.2+1.8*t/48"
+                zEquation: "(0.3+2.4*(1-t/48))*sin(4.1888+0.2*t)"
+                particles: 6
+                iterations: 8
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: false
+        4:
+            position: caster
+            effect: effectlib
+            delay: 8
+            effectlib:
+                class: EquationEffect
+                xEquation: "sqrt(1-(1-2*(t+0.5)/24)^2)*cos(2.39996*t)"
+                yEquation: "2+(1-2*(t+0.5)/24)"
+                zEquation: "sqrt(1-(1-2*(t+0.5)/24)^2)*sin(2.39996*t)"
+                particles: 24
+                iterations: 1
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: false
+        5:
+            position: caster
+            effect: effectlib
+            delay: 8
+            effectlib:
+                class: EquationEffect
+                xEquation: "0"
+                yEquation: "2"
+                zEquation: "0"
+                particles: 2
+                iterations: 1
+                period: 1
+                particle: explosion_normal
+                speed: 0
+                cycle: false
+                orient: false
+        6:
+            position: caster
+            effect: effectlib
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.336*sqrt(t)*cos(2.39996*t)"
@@ -612,10 +695,10 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        2:
+        7:
             position: caster
             effect: effectlib
-            delay: 1
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "(0.252+((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)*0.5297)*cos((0.0+1.0472*floor(t/16)))-(0.3696*sin((6.2832*(t-16*floor(t/16))/16))*(1-((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)^2))*sin((0.0+1.0472*floor(t/16)))"
@@ -629,10 +712,10 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        3:
+        8:
             position: caster
             effect: effectlib
-            delay: 5
+            delay: 12
             effectlib:
                 class: EquationEffect
                 xEquation: "(0.756+((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)*1.5216)*cos((0.3927+0.7854*floor(t/18)))-(0.4805*sin((6.2832*(t-18*floor(t/18))/18))*(1-((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)^2))*sin((0.3927+0.7854*floor(t/18)))"
@@ -646,10 +729,10 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        4:
+        9:
             position: caster
             effect: effectlib
-            delay: 9
+            delay: 15
             effectlib:
                 class: EquationEffect
                 xEquation: "(1.26+((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)*2.8087)*cos((0.0+0.62832*floor(t/22)))-(0.6468*sin((6.2832*(t-22*floor(t/22))/22))*(1-((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)^2))*sin((0.0+0.62832*floor(t/22)))"
@@ -663,44 +746,60 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        5:
+        10:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 8
             effectlib:
                 class: EquationEffect
-                xEquation: "5*cos(0.0419*t)"
-                yEquation: "0.15"
-                zEquation: "5*sin(0.0419*t)"
-                particles: 150
-                iterations: 1
+                xEquation: "(1+0.8*floor(t/50))*cos(0.1257*t)"
+                yEquation: "0.2"
+                zEquation: "(1+0.8*floor(t/50))*sin(0.1257*t)"
+                particles: 50
+                iterations: 6
                 period: 1
                 particle: redstone
                 color: FF8C3A
                 speed: 0
                 cycle: false
                 orient: false
-        6:
+        11:
             position: caster
             effect: effectlib
-            delay: 6
+            delay: 9
+            effectlib:
+                class: EquationEffect
+                xEquation: "3*cos(0.7854*t+0.26*floor(t/8))"
+                yEquation: "0.8"
+                zEquation: "3*sin(0.7854*t+0.26*floor(t/8))"
+                particles: 8
+                iterations: 3
+                period: 2
+                particle: sweep_attack
+                speed: 0
+                cycle: false
+                orient: false
+        12:
+            position: caster
+            effect: effectlib
+            delay: 12
             effectlib:
                 class: EquationEffect
                 xEquation: "(0.25+0.5*abs(sin(3*(t-10*floor(t/10)))))*cos(2.39996*t+0.3*floor(t/10))"
                 yEquation: "1.2+0.28*floor(t/10)+0.15*sin(t)"
                 zEquation: "(0.25+0.5*abs(sin(3*(t-10*floor(t/10)))))*sin(2.39996*t+0.3*floor(t/10))"
                 particles: 10
-                iterations: 14
+                iterations: 12
                 period: 2
                 particle: redstone
                 color: FFD040
                 speed: 0
                 cycle: false
                 orient: false
-        7:
+        13:
             position: caster
             effect: effectlib
-            delay: 9
+            delay: 10
             effectlib:
                 class: EquationEffect
                 xEquation: "(1.5+(4.2*(0.75+0.35*sin(3*floor((t-84*floor(t/84))/6)+1)))*(1-(1-(floor(t/84)/7))^2))*cos((0.0+0.4488*floor((t-84*floor(t/84))/6)+0.25*sin(7*floor((t-84*floor(t/84))/6))))+(0.5*((1-cos((6.2832*(t-84*floor(t/84)-6*floor((t-84*floor(t/84))/6))/6)))/2)-0.25)*cos(((0.0+0.4488*floor((t-84*floor(t/84))/6)+0.25*sin(7*floor((t-84*floor(t/84))/6)))+0.9*floor(t/84)+floor((t-84*floor(t/84))/6)))-(0.2*sin((6.2832*(t-84*floor(t/84)-6*floor((t-84*floor(t/84))/6))/6))*(1-((1-cos((6.2832*(t-84*floor(t/84)-6*floor((t-84*floor(t/84))/6))/6)))/2)^2))*sin(((0.0+0.4488*floor((t-84*floor(t/84))/6)+0.25*sin(7*floor((t-84*floor(t/84))/6)))+0.9*floor(t/84)+floor((t-84*floor(t/84))/6)))"
@@ -714,10 +813,10 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        8:
+        14:
             position: caster
             effect: effectlib
-            delay: 10
+            delay: 11
             effectlib:
                 class: EquationEffect
                 xEquation: "(1.5+(3.78*(0.75+0.35*sin(3*floor((t-48*floor(t/48))/6)+1)))*(1-(1-(floor(t/48)/7))^2))*cos((0.39+0.7854*floor((t-48*floor(t/48))/6)+0.25*sin(7*floor((t-48*floor(t/48))/6))))+(0.5*((1-cos((6.2832*(t-48*floor(t/48)-6*floor((t-48*floor(t/48))/6))/6)))/2)-0.25)*cos(((0.39+0.7854*floor((t-48*floor(t/48))/6)+0.25*sin(7*floor((t-48*floor(t/48))/6)))+0.9*floor(t/48)+floor((t-48*floor(t/48))/6)))-(0.2*sin((6.2832*(t-48*floor(t/48)-6*floor((t-48*floor(t/48))/6))/6))*(1-((1-cos((6.2832*(t-48*floor(t/48)-6*floor((t-48*floor(t/48))/6))/6)))/2)^2))*sin(((0.39+0.7854*floor((t-48*floor(t/48))/6)+0.25*sin(7*floor((t-48*floor(t/48))/6)))+0.9*floor(t/48)+floor((t-48*floor(t/48))/6)))"
@@ -731,48 +830,76 @@ grandiflora_bloom:
                 speed: 0
                 cycle: false
                 orient: false
-        9:
-            position: caster
-            effect: effectlib
-            delay: 4
-            effectlib:
-                class: SphereEffect
-                radius: 4
-                particles: 10
-                iterations: 1
-                period: 1
-                particle: flame
-                speed: 0
-        10:
+        15:
             position: caster
             effect: sound
             delay: 0
             sound: block.chorus_flower.grow
             volume: 1.0
             pitch: 1.2
-        11:
+        16:
             position: caster
             effect: sound
-            delay: 9
+            delay: 8
+            sound: entity.firework.blast
+            volume: 0.8
+            pitch: 1.2
+        17:
+            position: caster
+            effect: sound
+            delay: 8
             sound: block.note.chime
             volume: 0.7
             pitch: 1.4
 
+grandiflora_bloom_hit:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 5
+    vertical-radius: 3
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - grandiflora_damage_250
+        - grandiflora_bloom_toss
+    str-cast-self: ""
+
+grandiflora_bloom_toss:
+    spell-class: ".targeted.ForcetossSpell"
+    helper-spell: true
+    horizontal-force: 6                 # /10 -> 바깥으로 0.6
+    vertical-force: 9                   # /10 -> 위로 0.9 (약 3칸 뜸)
+    power-affects-force: false
+    str-cast-self: ""
+
 # ===============================================================
-# 쉬프트 + 좌클릭 - 꽃바람
+# 쉬프트 + 좌클릭 - 난화: 사방 연속 베기 + 회전베기
 # ===============================================================
 
-# 도약 방향으로 직선 꽃잎 빔(8칸)을 긋고 날아감. 착지하면 꽃 문양 + 폭발 연기
-grandiflora_flower_gust:
-    spell-class: ".instant.LeapSpell"
+# 난화: 사방 연속 베기 (80 x 3 + 마지막 회전베기 150, 반경 4~4.5)
+grandiflora_flurry:
+    spell-class: ".MultiSpell"
     helper-spell: true
     cooldown: 8
-    forward-velocity: 20                # 10 = 1.0 배
-    upward-velocity: 6
-    cancel-damage: true                 # 낙하 피해 없음
-    land-spell: grandiflora_gust_land
+    spells:
+        - grandiflora_flurry_fx
+        - grandiflora_flurry_hit
+        - DELAY 6
+        - grandiflora_flurry_hit
+        - DELAY 6
+        - grandiflora_flurry_hit
+        - DELAY 7
+        - grandiflora_flurry_final
     str-cast-self: ""
     str-on-cooldown: ""
+
+grandiflora_flurry_fx:
+    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    str-cast-self: ""
     effects:
         1:
             position: caster
@@ -780,11 +907,11 @@ grandiflora_flower_gust:
             delay: 0
             effectlib:
                 class: EquationEffect
-                xEquation: "0.08*t"
-                yEquation: "0.3"
-                zEquation: "0"
-                particles: 100
-                iterations: 1
+                xEquation: "1.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(0.8192*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+1.0*(0.8192*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
                 period: 1
                 particle: redstone
                 color: FF8C3A
@@ -798,13 +925,14 @@ grandiflora_flower_gust:
             delay: 0
             effectlib:
                 class: EquationEffect
-                xEquation: "0.32*t"
-                yEquation: "0.3"
-                zEquation: "0"
-                particles: 25
-                iterations: 1
+                xEquation: "1.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(0.8192*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+1.0*(0.8192*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
                 period: 1
-                particle: end_rod
+                particle: redstone
+                color: FFA45C
                 speed: 0
                 cycle: false
                 orient: true
@@ -814,15 +942,477 @@ grandiflora_flower_gust:
             effect: effectlib
             delay: 0
             effectlib:
-                class: SphereEffect
-                radius: 1.2
-                particles: 10
+                class: EquationEffect
+                xEquation: "1.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(0.8192*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+1.0*(0.8192*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        4:
+            position: caster
+            effect: sound
+            delay: 0
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.0
+        5:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "-1.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(-0.8192*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-1.0*(-0.8192*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        6:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "-1.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(-0.8192*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-1.0*(-0.8192*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        7:
+            position: caster
+            effect: effectlib
+            delay: 3
+            effectlib:
+                class: EquationEffect
+                xEquation: "-1.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.0*(-0.8192*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.5736"
+                zEquation: "0.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-1.0*(-0.8192*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        8:
+            position: caster
+            effect: sound
+            delay: 3
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.08
+        9:
+            position: caster
+            effect: effectlib
+            delay: 6
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-1.0*(0.5*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "1.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.0*(0.5*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        10:
+            position: caster
+            effect: effectlib
+            delay: 6
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-1.0*(0.5*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "1.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.0*(0.5*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        11:
+            position: caster
+            effect: effectlib
+            delay: 6
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-1.0*(0.5*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "1.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.0*(0.5*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        12:
+            position: caster
+            effect: sound
+            delay: 6
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.16
+        13:
+            position: caster
+            effect: effectlib
+            delay: 9
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--1.0*(-0.5*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "-1.0*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.0*(-0.5*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        14:
+            position: caster
+            effect: effectlib
+            delay: 9
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--1.0*(-0.5*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "-1.0*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.0*(-0.5*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        15:
+            position: caster
+            effect: effectlib
+            delay: 9
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--1.0*(-0.5*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.866"
+                zEquation: "-1.0*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.0*(-0.5*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        16:
+            position: caster
+            effect: sound
+            delay: 9
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.24
+        17:
+            position: caster
+            effect: effectlib
+            delay: 12
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.7071*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.7071*(-0.9659*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "0.7071*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.7071*(-0.9659*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        18:
+            position: caster
+            effect: effectlib
+            delay: 12
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.7071*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.7071*(-0.9659*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "0.7071*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.7071*(-0.9659*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        19:
+            position: caster
+            effect: effectlib
+            delay: 12
+            effectlib:
+                class: EquationEffect
+                xEquation: "0.7071*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))-0.7071*(-0.9659*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "0.7071*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+0.7071*(-0.9659*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        20:
+            position: caster
+            effect: sound
+            delay: 12
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.32
+        21:
+            position: caster
+            effect: effectlib
+            delay: 15
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.7071*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--0.7071*(0.9659*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "-0.7071*((2.1+-0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.7071*(0.9659*(2.1+-0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        22:
+            position: caster
+            effect: effectlib
+            delay: 15
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.7071*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--0.7071*(0.9659*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "-0.7071*((2.1+0.0*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.7071*(0.9659*(2.1+0.0*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        23:
+            position: caster
+            effect: effectlib
+            delay: 15
+            effectlib:
+                class: EquationEffect
+                xEquation: "-0.7071*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))--0.7071*(0.9659*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                yEquation: "1.2+(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45)))*0.2588"
+                zEquation: "-0.7071*((2.1+0.8*sin(3.1416*(t/45)))*cos((1.75-3.5*(t/45))))+-0.7071*(0.9659*(2.1+0.8*sin(3.1416*(t/45)))*sin((1.75-3.5*(t/45))))"
+                particles: 15
+                iterations: 3
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        24:
+            position: caster
+            effect: sound
+            delay: 15
+            sound: entity.player.attack.sweep
+            volume: 0.8
+            pitch: 1.4
+        25:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "1.0*((2.4+-1.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))-0.0*(1.0*(2.4+-1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                yEquation: "1.1+(2.4+-1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120)))*0.0"
+                zEquation: "0.0*((2.4+-1.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))+1.0*(1.0*(2.4+-1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                particles: 30
+                iterations: 4
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        26:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "1.0*((2.4+-0.5*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))-0.0*(1.0*(2.4+-0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                yEquation: "1.1+(2.4+-0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120)))*0.0"
+                zEquation: "0.0*((2.4+-0.5*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))+1.0*(1.0*(2.4+-0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                particles: 30
+                iterations: 4
+                period: 1
+                particle: redstone
+                color: FF8C3A
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        27:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "1.0*((2.4+0.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))-0.0*(1.0*(2.4+0.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                yEquation: "1.1+(2.4+0.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120)))*0.0"
+                zEquation: "0.0*((2.4+0.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))+1.0*(1.0*(2.4+0.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                particles: 30
+                iterations: 4
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        28:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "1.0*((2.4+0.5*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))-0.0*(1.0*(2.4+0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                yEquation: "1.1+(2.4+0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120)))*0.0"
+                zEquation: "0.0*((2.4+0.5*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))+1.0*(1.0*(2.4+0.5*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                particles: 30
+                iterations: 4
+                period: 1
+                particle: redstone
+                color: FFA45C
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        29:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "1.0*((2.4+1.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))-0.0*(1.0*(2.4+1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                yEquation: "1.1+(2.4+1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120)))*0.0"
+                zEquation: "0.0*((2.4+1.0*sin(3.1416*(t/120)))*cos((3.1416-6.2832*(t/120))))+1.0*(1.0*(2.4+1.0*sin(3.1416*(t/120)))*sin((3.1416-6.2832*(t/120))))"
+                particles: 30
+                iterations: 4
+                period: 1
+                particle: end_rod
+                speed: 0
+                cycle: false
+                orient: true
+                orientPitch: false
+        30:
+            position: caster
+            effect: effectlib
+            delay: 19
+            effectlib:
+                class: EquationEffect
+                xEquation: "2.4*cos(0.5236*t)"
+                yEquation: "1.1"
+                zEquation: "2.4*sin(0.5236*t)"
+                particles: 3
+                iterations: 4
+                period: 1
+                particle: sweep_attack
+                speed: 0
+                cycle: false
+                orient: false
+        31:
+            position: caster
+            effect: effectlib
+            delay: 23
+            effectlib:
+                class: EquationEffect
+                xEquation: "3.7*cos(0.0419*t)"
+                yEquation: "1.1"
+                zEquation: "3.7*sin(0.0419*t)"
+                particles: 150
                 iterations: 1
                 period: 1
-                particle: flame
+                particle: end_rod
                 speed: 0
+                cycle: false
+                orient: false
+        32:
+            position: caster
+            effect: sound
+            delay: 19
+            sound: entity.player.attack.sweep
+            volume: 1.0
+            pitch: 0.8
+        33:
+            position: caster
+            effect: sound
+            delay: 23
+            sound: block.note.chime
+            volume: 0.7
+            pitch: 1.6
 
-grandiflora_gust_land:
+
+grandiflora_flurry_hit:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 4
+    vertical-radius: 3
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    spells:
+        - grandiflora_damage_80
+    str-cast-self: ""
+
+grandiflora_flurry_final:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 4.5
@@ -833,151 +1423,20 @@ grandiflora_gust_land:
     target-invisible-players: false
     fail-if-no-targets: false
     spells:
-        - grandiflora_damage_250
+        - grandiflora_damage_150
     str-cast-self: ""
-    effects:
-        1:
-            position: caster
-            effect: effectlib
-            delay: 0
-            effectlib:
-                class: EquationEffect
-                xEquation: "0.28*sqrt(t)*cos(2.39996*t)"
-                yEquation: "1.46-0.0525*t"
-                zEquation: "0.28*sqrt(t)*sin(2.39996*t)"
-                particles: 12
-                iterations: 1
-                period: 1
-                particle: redstone
-                color: FFD040
-                speed: 0
-                cycle: false
-                orient: false
-        2:
-            position: caster
-            effect: effectlib
-            delay: 1
-            effectlib:
-                class: EquationEffect
-                xEquation: "(0.21+((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)*0.4415)*cos((0.0+1.0472*floor(t/16)))-(0.308*sin((6.2832*(t-16*floor(t/16))/16))*(1-((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)^2))*sin((0.0+1.0472*floor(t/16)))"
-                yEquation: "1.27+((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)*1.3286+0.5*abs((0.308*sin((6.2832*(t-16*floor(t/16))/16))*(1-((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)^2)))"
-                zEquation: "(0.21+((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)*0.4415)*sin((0.0+1.0472*floor(t/16)))+(0.308*sin((6.2832*(t-16*floor(t/16))/16))*(1-((1-cos((6.2832*(t-16*floor(t/16))/16)))/2)^2))*cos((0.0+1.0472*floor(t/16)))"
-                particles: 24
-                iterations: 4
-                period: 1
-                particle: redstone
-                color: FF8C3A
-                speed: 0
-                cycle: false
-                orient: false
-        3:
-            position: caster
-            effect: effectlib
-            delay: 3
-            effectlib:
-                class: EquationEffect
-                xEquation: "(0.63+((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)*1.268)*cos((0.3927+0.7854*floor(t/18)))-(0.4004*sin((6.2832*(t-18*floor(t/18))/18))*(1-((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)^2))*sin((0.3927+0.7854*floor(t/18)))"
-                yEquation: "0.78+((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)*1.3056+0.5*abs((0.4004*sin((6.2832*(t-18*floor(t/18))/18))*(1-((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)^2)))"
-                zEquation: "(0.63+((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)*1.268)*sin((0.3927+0.7854*floor(t/18)))+(0.4004*sin((6.2832*(t-18*floor(t/18))/18))*(1-((1-cos((6.2832*(t-18*floor(t/18))/18)))/2)^2))*cos((0.3927+0.7854*floor(t/18)))"
-                particles: 36
-                iterations: 4
-                period: 1
-                particle: redstone
-                color: FFA45C
-                speed: 0
-                cycle: false
-                orient: false
-        4:
-            position: caster
-            effect: effectlib
-            delay: 5
-            effectlib:
-                class: EquationEffect
-                xEquation: "(1.05+((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)*2.3406)*cos((0.0+0.62832*floor(t/22)))-(0.539*sin((6.2832*(t-22*floor(t/22))/22))*(1-((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)^2))*sin((0.0+0.62832*floor(t/22)))"
-                yEquation: "0.325+((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)*0.724+0.5*abs((0.539*sin((6.2832*(t-22*floor(t/22))/22))*(1-((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)^2)))"
-                zEquation: "(1.05+((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)*2.3406)*sin((0.0+0.62832*floor(t/22)))+(0.539*sin((6.2832*(t-22*floor(t/22))/22))*(1-((1-cos((6.2832*(t-22*floor(t/22))/22)))/2)^2))*cos((0.0+0.62832*floor(t/22)))"
-                particles: 55
-                iterations: 4
-                period: 1
-                particle: end_rod
-                speed: 0
-                cycle: false
-                orient: false
-        8:
-            position: caster
-            effect: effectlib
-            delay: 2
-            effectlib:
-                class: EquationEffect
-                xEquation: "4.5*cos(0.0419*t)"
-                yEquation: "0.5+0.35*sin(0.2095*t)"
-                zEquation: "4.5*sin(0.0419*t)"
-                particles: 150
-                iterations: 1
-                period: 1
-                particle: redstone
-                color: FFA45C
-                speed: 0
-                cycle: false
-                orient: false
-        9:
-            position: caster
-            effect: effectlib
-            delay: 0
-            effectlib:
-                class: SphereEffect
-                radius: 1
-                particles: 4
-                iterations: 1
-                period: 1
-                particle: explosion_normal
-                speed: 0
-        10:
-            position: caster
-            effect: effectlib
-            delay: 0
-            effectlib:
-                class: SphereEffect
-                radius: 3.5
-                particles: 12
-                iterations: 1
-                period: 1
-                particle: flame
-                speed: 0
-        40:
-            position: caster
-            effect: effectlib
-            delay: 3
-            effectlib:
-                class: EquationEffect
-                xEquation: "(1.0+(3.36*(0.75+0.35*sin(3*floor((t-60*floor(t/60))/6)+1)))*(1-(1-(floor(t/60)/7))^2))*cos((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6))))+(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*cos(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))-(0.2*sin((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6))*(1-((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)^2))*sin(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))"
-                yEquation: "1.0+0.15*7*(1-(1-(floor(t/60)/7))^2)*0.6-0.9*(floor(t/60)/7)^2+0.12*sin(1.6*floor(t/60)+floor((t-60*floor(t/60))/6))+0.3*(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*sin(1.1*floor(t/60)+floor((t-60*floor(t/60))/6))"
-                zEquation: "(1.0+(3.36*(0.75+0.35*sin(3*floor((t-60*floor(t/60))/6)+1)))*(1-(1-(floor(t/60)/7))^2))*sin((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6))))+(0.5*((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)-0.25)*sin(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))+(0.2*sin((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6))*(1-((1-cos((6.2832*(t-60*floor(t/60)-6*floor((t-60*floor(t/60))/6))/6)))/2)^2))*cos(((0.0+0.62832*floor((t-60*floor(t/60))/6)+0.25*sin(7*floor((t-60*floor(t/60))/6)))+0.9*floor(t/60)+floor((t-60*floor(t/60))/6)))"
-                particles: 60
-                iterations: 7
-                period: 2
-                particle: redstone
-                color: FFA45C
-                speed: 0
-                cycle: false
-                orient: false
-        41:
-            position: caster
-            effect: effectlib
-            delay: 4
-            effectlib:
-                class: EquationEffect
-                xEquation: "(1.0+(2.94*(0.75+0.35*sin(3*floor((t-36*floor(t/36))/6)+1)))*(1-(1-(floor(t/36)/7))^2))*cos((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6))))+(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*cos(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))-(0.2*sin((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6))*(1-((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)^2))*sin(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))"
-                yEquation: "1.2+0.15*7*(1-(1-(floor(t/36)/7))^2)*0.6-0.9*(floor(t/36)/7)^2+0.12*sin(1.6*floor(t/36)+floor((t-36*floor(t/36))/6))+0.3*(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*sin(1.1*floor(t/36)+floor((t-36*floor(t/36))/6))"
-                zEquation: "(1.0+(2.94*(0.75+0.35*sin(3*floor((t-36*floor(t/36))/6)+1)))*(1-(1-(floor(t/36)/7))^2))*sin((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6))))+(0.5*((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)-0.25)*sin(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))+(0.2*sin((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6))*(1-((1-cos((6.2832*(t-36*floor(t/36)-6*floor((t-36*floor(t/36))/6))/6)))/2)^2))*cos(((0.5+1.0472*floor((t-36*floor(t/36))/6)+0.25*sin(7*floor((t-36*floor(t/36))/6)))+0.9*floor(t/36)+floor((t-36*floor(t/36))/6)))"
-                particles: 36
-                iterations: 7
-                period: 2
-                particle: redstone
-                color: FF8C3A
-                speed: 0
-                cycle: false
-                orient: false
+
+grandiflora_damage_80:
+    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 80
+    target-players: true
+
+grandiflora_damage_150:
+    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 150
+    target-players: true
 
 # ===============================================================
 # 쉬프트 두 번 - 꽃잎 장막: 저항 II + 재생 I (5초), 몸을 감싸는 꽃잎 구체
