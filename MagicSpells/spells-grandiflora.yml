@@ -12,13 +12,9 @@
 #   쉬프트 두 번      -> 꽃잎 장막   (저항/재생 버프)
 #   F               -> 낙화        (궁극기)
 #
-# 콘솔에서 가르칠 스펠 (나머지는 helper-spell 이라 가르칠 필요 없음)
-#   c teach <플레이어> 그란디플로라_LM
-#   c teach <플레이어> 그란디플로라_RM
-#   c teach <플레이어> 그란디플로라_SS
-#   c teach <플레이어> 그란디플로라_F
-#   c teach <플레이어> 그란디플로라_오라
-#   c teach <플레이어> 그란디플로라_지급   (검 받기: /c cast 그란디플로라_지급)
+# 가르칠 필요 없음: 입력/오라 스펠은 always-granted 라서 접속(또는 /c reload) 때 모두에게 자동 지급,
+# 나머지는 helper-spell 이라 그냥 시전됨. 검은 그란디플로라만 들고 있으면 누구나 사용 가능.
+# 검 받기(OP 또는 가르친 사람만): /c cast 그란디플로라_지급
 
 predefined-items:
     그란디플로라:
@@ -47,6 +43,7 @@ predefined-items:
 
 그란디플로라_LM:
     spell-class: ".MultiSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     cast-item: 그란디플로라
     modifiers:
         - sneaking castinstead 그란디플로라_꽃바람
@@ -56,6 +53,7 @@ predefined-items:
 
 그란디플로라_RM:
     spell-class: ".MultiSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     right-click-cast-item: 그란디플로라
     modifiers:
         - sneaking castinstead 그란디플로라_만개
@@ -65,6 +63,7 @@ predefined-items:
 
 그란디플로라_SS:
     spell-class: ".PassiveSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - sneak
     modifiers:
@@ -83,6 +82,7 @@ predefined-items:
 
 그란디플로라_F:
     spell-class: ".PassiveSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - swaphanditem
     cancel-default-action: true
@@ -103,6 +103,7 @@ predefined-items:
 
 그란디플로라_오라:
     spell-class: ".PassiveSpell"
+    always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     triggers:
         - ticks 10
     spells:
