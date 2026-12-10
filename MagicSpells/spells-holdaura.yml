@@ -8,7 +8,7 @@
 holdaura:
     spell-class: ".PassiveSpell"
     name: holdaura
-    helper-spell: true
+    # helper-spell 을 붙이면 /c teach 로 가르칠 수 없으므로 패시브에는 붙이지 않음
     triggers:
         - ticks 10                          # 10틱(0.5초)마다
     modifiers:
