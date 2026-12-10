@@ -12,7 +12,7 @@ holdaura:
     triggers:
         - ticks 10                          # 10틱(0.5초)마다
     modifiers:
-        - holding diamond_sword required    # 다이아몬드 검을 들고 있을 때만
+        - holding 276 required              # 다이아몬드 검(ID 276). holding 은 숫자 ID만 받음
     spells:
         - holdaura-fx
     str-cast-self: ""                       # 반복 채팅 메시지 방지

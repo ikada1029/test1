@@ -17,9 +17,10 @@
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""
-    # 패시브(ticks)에 붙인 모디파이어는 무시되는 경우가 있어 실제 시전 스펠에서 검사
+    # holding 은 숫자 아이템 ID만 받음. predefined-items 이름은 holdingprecise 로 검사
+    # (종류, 이름, 로어, unbreakable 까지 모두 같은 아이템만 통과)
     modifiers:
-        - holding 루나 required     # predefined-items 의 "루나"를 들고 있을 때만
+        - holdingprecise 루나 required
     str-modifier-failed: ""
     effects:
         aura:

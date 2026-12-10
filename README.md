@@ -19,5 +19,7 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 
 ## 문제 해결
 - `You can't teach that spell.`: 플레이어가 `/c teach`를 쓰면 **본인이 그 스펠을 알고 있어야** 합니다. 서버 **콘솔**에서 `c teach <플레이어> holdaura`를 실행하거나, 권한 `magicspells.grant.holdaura`를 주세요.
-- 들고 있지 않아도 파티클이 나오면: `holdaura`의 `modifiers`를 `holdaura-fx` 쪽으로 옮기세요.
+- 들고 있지 않아도 파티클이 나오면: 콘솔에 `Problem with modifier`가 있는지 보세요. 조건을 못 읽으면 그 조건은 빠지고 항상 실행됩니다.
+  - `holding`은 숫자 ID만 받습니다: `holding 276`, `holding 276:0`, 이름까지 보려면 `holding 276|&b이름` (공백은 `__`).
+  - predefined-items 이름으로 검사하려면 `holdingprecise <이름>` (종류·이름·로어 등이 모두 같아야 통과).
 - 파티클이 안 나오면: EffectLib 설치 여부와 `particle` 이름(`flame` / `FLAME`)을 확인하세요.
