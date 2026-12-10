@@ -38,6 +38,15 @@ python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
 
 `tools/archive/gen_dualblade_path.py` 는 이전 버전(칼끝이 끊기지 않는 하나의 궤적 + 정면 강약)을 보관한 것입니다. 같은 명령으로 실행하면 그 버전으로 되돌릴 수 있습니다.
 
+## gen_crossblade.py — 십자검 생성
+
+`MagicSpells/spells-crossblade.yml` 전체를 만듭니다. 색(`PALETTE`), 이름·재료, 잠금 시간(`LOCK_TICKS`), 타 사이 최소 간격(`GAP`), 칼 길이(`R`)는 스크립트 맨 위에서 바꿉니다.
+각 베기는 `Cut(면, 시작 각도, 끝 각도, 틱)` 한 줄로 정의되어 있어 베는 방향을 쉽게 바꿀 수 있습니다.
+
+```
+python3 tools/gen_crossblade.py MagicSpells/spells-crossblade.yml
+```
+
 ## animate.py — GIF 미리보기
 
 스펠 파일의 이펙트를 틱 단위(지연, 반복 횟수, 반복 간격)로 재생해 3인칭 시점 GIF 로 저장합니다.
@@ -47,5 +56,5 @@ python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
 python3 tools/animate.py MagicSpells/spells-grandiflora.yml out.gif <스킬>
 ```
 
-`<스킬>`: 그란디플로라 `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura` / 쌍검 `dual_combo` (파일 인자도 쌍검 파일로)
+`<스킬>`: 그란디플로라 `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura` / 쌍검 `dual_combo` / 십자검 `cross_combo` (파일 인자도 해당 무기 파일로)
 (새 스킬은 파일 아래쪽 `SKILLS` 에 스펠 이름과 시작 틱, 카메라 위치를 추가)
