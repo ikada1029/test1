@@ -73,8 +73,11 @@ grandiflora_rm:
     always-granted: true                # 가르치지 않아도 모든 플레이어가 자동으로 가짐
     right-click-cast-item: grandiflora
     # 쉬프트면 만개, 아니면 꽃잎 베기를 A/B 번갈아 (변수 grandiflora_combo: 0 = 다음은 A, 1 = 다음은 B)
+    # sneaking denied: 만개를 대신 시전한 뒤 검사를 멈춤 (castinstead 는 멈추지 않아서
+    # 베기 B 차례에 쉬프트+우클릭하면 만개와 베기 B 가 같이 나가던 문제 방지)
     modifiers:
         - sneaking castinstead grandiflora_bloom
+        - sneaking denied
         - variableequals grandiflora_combo:1 castinstead grandiflora_petal_slash_b
     spells:
         - grandiflora_petal_slash(mode=full)

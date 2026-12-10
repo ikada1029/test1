@@ -316,12 +316,14 @@ variables:
     spell-class: ".MultiSpell"
     always-granted: true
     right-click-cast-item: {ITEM}
+    # 순서 중요: MagicSpells 는 castinstead 뒤에도 남은 모디파이어를 계속 검사하고, 대신 시전된 타가
+    # 그 자리에서 combo 를 올리므로 오름차순이면 한 번에 2~5타가 연달아 나감. 그래서 내림차순.
     modifiers:
         - variableequals {ITEM}_locked:1 denied
-        - variableequals {ITEM}_combo:1 castinstead {ITEM}_hit_2
-        - variableequals {ITEM}_combo:2 castinstead {ITEM}_hit_3
-        - variableequals {ITEM}_combo:3 castinstead {ITEM}_hit_4
         - variableequals {ITEM}_combo:4 castinstead {ITEM}_hit_5
+        - variableequals {ITEM}_combo:3 castinstead {ITEM}_hit_4
+        - variableequals {ITEM}_combo:2 castinstead {ITEM}_hit_3
+        - variableequals {ITEM}_combo:1 castinstead {ITEM}_hit_2
     spells:
         - {ITEM}_hit_1(mode=full)
     str-modifier-failed: ""
