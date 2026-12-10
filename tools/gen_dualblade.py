@@ -157,9 +157,14 @@ class Blade:
 
 def draw_path(slot, palette, arcs, delay, mirror=False, width=0.7, embers=True):
     """Draw a list of (P, Q, sweep) arcs back to back as one continuous thick crescent:
-    deep red inside -> red -> bright white edge, tapered only at the very start and end of the
-    whole path, with embers off the outer edge. mirror flips left/right (z -> -z) for the
-    second blade. Returns (text, next free slot, total ticks)."""
+    deep red inside -> red -> bright white edge, tapered at the start and end of the whole path,
+    with embers off the outer edge. mirror flips left/right (z -> -z) for the second blade.
+
+    Strong in front, light elsewhere: with xs = how far forward the tip points (-1 back .. 1 front)
+      thickness scale k = 0.2 + 0.8*((1+xs)/2)^2  (1 in front, 0.4 at the side, 0.2 behind)
+      behind (xs < -0.35) the deep-red inner strands and embers are hidden (moved far below),
+      leaving only a thin bright line.
+    Returns (text, next free slot, total ticks)."""
     out = ""
     total = sum(sw for _, _, sw in arcs)
     done = 0.0
@@ -168,34 +173,58 @@ def draw_path(slot, palette, arcs, delay, mirror=False, width=0.7, embers=True):
     for P, Q, sweep in arcs:
         ticks = max(2, round(sweep / DEG_PER_TICK))
         n = ticks * PER_TICK
-        f = f"({round(math.radians(sweep), 4)}*t/{n})"
-        # taper over the whole path: progress g goes 0 -> 1 across all arcs of this hit
-        g = f"(({round(done / total, 4)}+{round(sweep / total, 4)}*t/{n}))"
-        pinch = f"(sin(3.1416*{g})^0.6)"
-        for k, (fr, kw, every) in enumerate(((-1.0, dict(color=palette[0]), 1),
-                                            (-0.45, dict(color=palette[0]), 1),
-                                            (0.1, dict(color=palette[1]), 1),
-                                            (0.55, dict(particle="end_rod"), 2))):
-            r = f"({R}+{round(fr * width, 3)}*{pinch})"
-            ff = f.replace("t/", f"t*{every}/") if every > 1 else f
-            gg = g.replace("t/", f"t*{every}/") if every > 1 else g
-            rr = r.replace(g, gg)
-            x = f"{rr}*({round(P[0], 4)}*cos({ff})+{round(Q[0], 4)}*sin({ff}))"
-            y = f"{H}+{VY}*{rr}*({round(P[1], 4)}*cos({ff})+{round(Q[1], 4)}*sin({ff}))"
-            z = f"{zs}*{rr}*({round(P[2], 4)}*cos({ff})+{round(Q[2], 4)}*sin({ff}))"
+
+        def parts(every):
+            f = f"({round(math.radians(sweep), 4)}*t*{every}/{n})"
+            g = f"({round(done / total, 4)}+{round(sweep / total, 4)}*t*{every}/{n})"
+            xs = f"({round(P[0], 4)}*cos({f})+{round(Q[0], 4)}*sin({f}))"
+            k = f"(0.2+0.8*((1+{xs})/2)^2)"
+            hide = f"((floor(0.65-{xs})+abs(floor(0.65-{xs})))/2)"
+            pinch = f"(sin(3.1416*{g})^0.6)"
+            return f, xs, k, hide, pinch
+
+        def point(rr, f):
+            x = f"{rr}*({round(P[0], 4)}*cos({f})+{round(Q[0], 4)}*sin({f}))"
+            y = f"{H}+{VY}*{rr}*({round(P[1], 4)}*cos({f})+{round(Q[1], 4)}*sin({f}))"
+            z = f"{zs}*{rr}*({round(P[2], 4)}*cos({f})+{round(Q[2], 4)}*sin({f}))"
+            return x, y, z
+
+        for fr, kw, every, hideable in ((-1.0, dict(color=palette[0]), 1, True),
+                                        (-0.45, dict(color=palette[0]), 1, True),
+                                        (0.1, dict(color=palette[1]), 1, False),
+                                        (0.55, dict(particle="end_rod"), 2, False)):
+            f, xs, k, hide, pinch = parts(every)
+            rr = f"({R}+{round(fr * width, 3)}*{pinch}*{k})"
+            x, y, z = point(rr, f)
+            if hideable:
+                y = f"{y}-80*{hide}"
             out += eq(slot, x, y, z, PER_TICK // every, ticks, delay=tick, **kw)
             slot += 1
         if embers:
-            fe = f.replace("t/", "t*5/")
-            re_ = f"({R}+{round(0.6 * width, 3)}+0.35*sin(7.3*t))"
-            x = f"{re_}*({round(P[0], 4)}*cos({fe})+{round(Q[0], 4)}*sin({fe}))"
-            y = f"{H}+{VY}*{re_}*({round(P[1], 4)}*cos({fe})+{round(Q[1], 4)}*sin({fe}))"
-            z = f"{zs}*{re_}*({round(P[2], 4)}*cos({fe})+{round(Q[2], 4)}*sin({fe}))"
-            out += eq(slot, x, y, z, max(1, PER_TICK // 5), ticks, delay=tick + 1, particle="flame")
+            f, xs, k, hide, pinch = parts(5)
+            re_ = f"({R}+{round(0.6 * width, 3)}*{k}+0.35*{k}*sin(7.3*t))"
+            x, y, z = point(re_, f)
+            out += eq(slot, x, f"{y}-80*{hide}", z, max(1, PER_TICK // 5), ticks, delay=tick + 1,
+                      particle="flame")
             slot += 1
         done += sweep
         tick += ticks
     return out, slot, tick - delay
+
+
+def front_hits(arcs, delay):
+    """Where and when the tip points most forward on each arc: yields
+    (tick, x, y, z, strong) for every arc; strong = that point is at least 0.6 forward."""
+    tick = delay
+    for P, Q, sweep in arcs:
+        ticks = max(2, round(sweep / DEG_PER_TICK))
+        best = max(range(0, int(sweep) + 1, 2),
+                   key=lambda a: P[0] * math.cos(math.radians(a)) + Q[0] * math.sin(math.radians(a)))
+        c, sn = math.cos(math.radians(best)), math.sin(math.radians(best))
+        v = tuple(p * c + q * sn for p, q in zip(P, Q))
+        yield (tick + round(best / DEG_PER_TICK), R * 0.9 * v[0], H + VY * R * 0.9 * v[1],
+               R * 0.9 * v[2], v[0] >= 0.6)
+        tick += ticks
 
 
 def burst(slot, Rb, n, delay, h=H):
@@ -228,11 +257,17 @@ for idx, (label, steps, dmg) in enumerate(SCRIPT):
     fx, slot, length = draw_path(1, RIGHT, arcs, 0, width=0.9 if last else 0.7)
     more, slot, _ = draw_path(slot, LEFT, arcs, 1, mirror=True, width=0.9 if last else 0.7)
     fx += more
-    t = 0
-    for _, sweep in steps:                           # a swish at the start of every arc
-        fx += sound(slot, "entity.player.attack.sweep", 0.9, round(0.8 + 0.1 * (t % 4), 2), delay=t)
+    # strike flashes and swishes when either blade cuts across the front
+    # (a swish on every arc, louder with a flash when it cuts across the front)
+    for tk, x, y, z, strong in front_hits(arcs, 0):
+        if strong:
+            for zz, dl in ((z, 0), (-z, 1)):
+                fx += eq(slot, str(round(x, 3)), str(round(y, 3)), str(round(zz, 3)), 1,
+                         delay=tk + dl, particle="sweep_attack")
+                slot += 1
+        fx += sound(slot, "entity.player.attack.sweep", 1.0 if strong else 0.5,
+                    round(0.85 + 0.05 * (tk % 5), 2), delay=tk)
         slot += 1
-        t += max(2, round(sweep / DEG_PER_TICK))
     if last:
         fx += burst(slot, 3.0, 40, length + 1)
         fx += eq(slot + 2, "2.8*cos(0.5236*t)", "1.0", "2.8*sin(0.5236*t)", 12, delay=length + 1,
@@ -248,6 +283,7 @@ def build():
 # 우클릭 (엔티티에 대고 눌러도 동일): 5연속 콤보, 누를 때마다 다음 베기
 #   1 휘감아 내려베기 -> 2 역회전 교차 -> 3 상하 연속 베기 -> 4 자이로 회전 -> 5 끝없는 난무
 #   칼끝이 몸을 휘감는 하나의 끊기지 않는 궤적: 원호마다 직전 원호의 끝에서 이어 시작하고,
+#   정면을 지날 때 두껍고 강하게(휘두르기 궤적 + 소리), 옆·뒤로 돌 때는 얇고 옅게.
 #   n타의 끝이 n+1타의 시작. 왼손 칼날은 좌우 대칭 궤적으로 따라와 앞뒤에서 계속 교차.
 #   5타가 나간 뒤 {LOCK_TICKS // 20}초 동안 잠김 (쿨타임). 1~4타 사이에는 쿨타임 없음.
 #   콤보/잠금은 플레이어 변수로 관리 -> OP(magicspells.nocooldown)도 똑같이 적용됨.
