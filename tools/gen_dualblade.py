@@ -101,154 +101,116 @@ def ring(slot, R, y, n, particle="end_rod", color=None, delay=0):
     return eq(slot, f"{R}*cos({a}*t)", y, f"{R}*sin({a}*t)", n, delay=delay, orient=False, **kw)
 
 
-# ------------------------------------------------------------------ cross / rotation parts
-# Front plane: x = D (distance ahead), a direction alpha in the y-z plane
-# (alpha 90 = vertical, 0 = horizontal, 45 / 135 = diagonals).
+# ------------------------------------------------------------------ 3D arcs around the body
+# A blade swing is a great arc around the body centre (height H). Its plane is set by
+#   roll: 0 = vertical plane through forward/up (an overhead swing),
+#         90 = horizontal plane (a level spin), 45 / -45 = diagonals
+#   yaw:  turns the whole plane around the vertical axis (0 = facing forward)
+# and the blade runs from angle th0 to th1 inside that plane, where angle 0 points forward and
+# +90 points up (roll 0) or to the right (roll 90).
+# Point: p = r*(cos th * e1 + sin th * e2), e1 = forward, e2 = (0, cos roll, sin roll), then yaw.
+H = 1.0
 
-def cross_line(slot, palette, alpha_deg, D, h, L, delay, ticks=6, n=60, bow=0.5, width=0.16):
-    """One straight cut across the front plane, drawn from one end to the other over `ticks`,
-    slightly bowed toward the player and tapered at both ends. Three strands side by side:
-    inner colour, middle colour, white core. Uses slots slot .. slot+2."""
-    ca, sa = math.cos(math.radians(alpha_deg)), math.sin(math.radians(alpha_deg))
+
+def arc3d(slot, palette, yaw, roll, th0, th1, R, delay, ticks=5, n=75, width=0.7, h=H,
+          embers=True):
+    """One thick crescent blade trail around the body, drawn over `ticks`, fattest in the
+    middle and tapered at both ends: deep red inside -> red -> bright edge (white end_rod),
+    with embers flicking off the outer edge. Uses slots slot .. slot+4."""
+    cyw, syw = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    cr, sr = math.cos(math.radians(roll)), math.sin(math.radians(roll))
+    t0, t1 = math.radians(th0), math.radians(th1)
     s_ = f"(t/{n})"
-    u = f"({L}-{2 * L}*{s_})"                     # position along the cut: +L -> -L
+    th = f"({round(t0, 4)}+{round(t1 - t0, 4)}*{s_})"
     pinch = f"sin(3.1416*{s_})"
+
+    def point(r):
+        px = f"({r}*cos({th}))"
+        py = f"({r}*sin({th})*{round(cr, 4)})"
+        pz = f"({r}*sin({th})*{round(sr, 4)})"
+        x = f"{round(cyw, 4)}*{px}-{round(syw, 4)}*{pz}"
+        z = f"{round(syw, 4)}*{px}+{round(cyw, 4)}*{pz}"
+        return x, f"{h}+{py}", z
+
     out = ""
-    for k, (off, kw) in enumerate(((-width, dict(color=palette[0])), (width, dict(color=palette[1])),
-                                   (0.0, dict(particle="end_rod")))):
-        o = f"({off}*{pinch})"                    # sideways offset, perpendicular in the plane
-        x = f"{D}-{bow}*{pinch}"
-        y = f"{h}+{u}*{round(sa, 4)}+{o}*{round(ca, 4)}"
-        z = f"{u}*{round(ca, 4)}-{o}*{round(sa, 4)}"
-        cnt = n if kw.get("particle") != "end_rod" else n // 2
+    strands = ((-1.0, dict(color=palette[0]), n), (-0.45, dict(color=palette[0]), n),
+               (0.1, dict(color=palette[1]), n), (0.55, dict(particle="end_rod"), n // 2))
+    for k, (f, kw, cnt) in enumerate(strands):
+        r = f"({R}+{round(f * width, 3)}*{pinch})"
+        x, y, z = point(r)
+        if cnt != n:  # fewer white points: stretch t so the edge still spans the whole arc
+            x, y, z = (e.replace("(t/", f"(t*{n // cnt}/") for e in (x, y, z))
         out += eq(slot + k, x, y, z, cnt // ticks, ticks, delay=delay, **kw)
+    if embers:
+        r = f"({R}+{round(0.6 * width, 3)}+0.35*sin(7.3*t))"
+        x, y, z = point(r)
+        x, y, z = (e.replace("(t/", "(t*5/") for e in (x, y, z))
+        out += eq(slot + 4, x, y, z, max(1, n // 5 // ticks), ticks, delay=delay + 1,
+                  particle="flame")
     return out
 
 
-def spin_cross(slot, palette, D, h, L, alpha0, turn_deg, frames, delay, period=1, pts=10):
-    """A + cross in the front plane that turns by turn_deg over `frames`: each frame draws both
-    arms at the current angle, so the trail sweeps a disc. Uses slots slot .. slot+1."""
-    per = 2 * pts                                  # points per arm, both directions from the centre
-    tau = f"floor(t/{2 * per})"
-    i = f"(t-{2 * per}*{tau})"
-    arm = f"floor({i}/{per})"                      # 0 or 1 -> the two perpendicular arms
-    j = f"({i}-{per}*{arm})"
-    u = f"({L}*({j}-{pts})/{pts})"
-    ang = f"({round(math.radians(alpha0), 4)}+{round(math.radians(turn_deg) / max(1, frames - 1), 5)}*{tau}+1.5708*{arm})"
-    out = eq(slot, f"{D}", f"{h}+{u}*sin({ang})", f"{u}*cos({ang})", 2 * per, frames, period=period,
-             delay=delay, color=palette[1])
-    # white core only on the last frame
-    tau2 = "floor(t/" + str(2 * per) + ")"
-    ang2 = f"({round(math.radians(alpha0 + turn_deg), 4)}+1.5708*floor((t-{2 * per}*{tau2})/{per}))"
-    j2 = f"((t-{2 * per}*{tau2})-{per}*floor((t-{2 * per}*{tau2})/{per}))"
-    u2 = f"({L}*({j2}-{pts})/{pts})"
-    out += eq(slot + 1, f"{D}-0.05", f"{h}+{u2}*sin({ang2})", f"{u2}*cos({ang2})", 2 * per, 1,
-              delay=delay + (frames - 1) * period, particle="end_rod")
-    return out
-
-
-def disc(slot, palette, D, h, R, frames, delay, turns=1.5, arms=3, period=1):
-    """A glowing disc spinning in the front plane: spiral arms that turn `turns` times over
-    `frames`, an outer ring in the bright colour and a white rim on the last frame."""
-    per_arm = 8
-    per = arms * per_arm
-    tau = f"floor(t/{per})"
-    i = f"(t-{per}*{tau})"
-    a = f"floor({i}/{per_arm})"
-    j = f"({i}-{per_arm}*{a})"
-    r = f"({R}*(0.15+0.85*{j}/{per_arm - 1}))"
-    ang = f"(2.0944*{a}+2.2*{r}/{R}+{round(6.2832 * turns / max(1, frames - 1), 5)}*{tau})"
-    out = eq(slot, f"{D}", f"{h}+{r}*sin({ang})", f"{r}*cos({ang})", per, frames, period=period,
-             delay=delay, color=palette[0])
-    ring_n = 24
-    out += eq(slot + 1, f"{D}", f"{h}+{R}*sin(0.2618*t+0.4*floor(t/{ring_n}))",
-              f"{R}*cos(0.2618*t+0.4*floor(t/{ring_n}))", ring_n, frames, period=period,
-              delay=delay, color=palette[1])
-    out += eq(slot + 2, f"{D}-0.05", f"{h}+{R * 1.08}*sin(0.2618*t)", f"{R * 1.08}*cos(0.2618*t)",
-              24, 1, delay=delay + (frames - 1) * period, particle="end_rod")
-    return out
-
-
-def orbit(slot, palette, phase, frames, delay, turns=1.5, h=1.1, r_in=1.3, r_out=2.9, tilt=0.0):
-    """A blade revolving around the player like a wheel spoke: each frame draws a short arc
-    (0.7 rad) of three strands at the current angle; the trail paints a ring."""
-    seg = 8
-    per = 3 * seg
-    tau = f"floor(t/{per})"
-    i = f"(t-{per}*{tau})"
-    st = f"floor({i}/{seg})"                       # strand 0..2
-    j = f"({i}-{seg}*{st})"
-    r = f"({r_in}+{round((r_out - r_in) / 2, 3)}*{st})"
-    ang = f"({phase}+{round(6.2832 * turns / max(1, frames - 1), 5)}*{tau}-0.7*{j}/{seg - 1})"
-    y = f"{h}+{tilt}*{r}*sin({ang})"
-    return eq(slot, f"{r}*cos({ang})", y, f"{r}*sin({ang})", per, frames, delay=delay,
-              color=palette[0])
-
-
-def sparks(slot, D, h, n, delay, spread=1.2):
-    """A few flame embers flicking around a point in front."""
-    return eq(slot, f"{D}+{spread}*0.5*sin(3.7*t)", f"{h}+{spread}*0.6*cos(2.3*t)",
-              f"{spread}*sin(5.1*t)", n, delay=delay, particle="flame")
+def burst(slot, R, n, delay, h=H):
+    """Embers and sparkles thrown out on a sphere around the body (Fibonacci points)."""
+    v = f"(1-2*(t+0.5)/{n})"
+    rr = f"sqrt(1-{v}^2)"
+    return (eq(slot, f"{R}*{rr}*cos(2.39996*t)", f"{h}+0.8*{R}*{v}", f"{R}*{rr}*sin(2.39996*t)",
+               n, delay=delay, particle="flame", orient=False)
+            + eq(slot + 1, f"{R * 1.15}*{rr}*cos(2.39996*t+1)", f"{h}+0.8*{R * 1.15}*{v}",
+                 f"{R * 1.15}*{rr}*sin(2.39996*t+1)", n // 2, delay=delay + 1, particle="end_rod",
+                 orient=False))
 
 
 # ------------------------------------------------------------------ the five hits
+# Each hit: the two blades of the pair cut arcs in different planes, together forming a cross
+# in 3D around the body. Damage is all around (the arcs wrap the body).
 HITS = []
 
-# 1: cross slash - a vertical cut, then a horizontal cut, small spinning disc where they cross
-fx = cross_line(1, RIGHT, 90, 2.2, 1.3, 1.4, 0)
-fx += cross_line(4, LEFT, 0, 2.2, 1.3, 1.4, 6)
-fx += disc(7, RIGHT, 2.25, 1.3, 0.45, 10, 11, turns=1.2)
-fx += sparks(10, 2.2, 1.3, 6, 11)
-fx += sound(11, "entity.player.attack.sweep", 0.8, 0.9)
-fx += sound(12, "entity.player.attack.sweep", 0.8, 1.0, delay=6)
-fx += sound(13, "block.note.chime", 0.5, 0.9, delay=11)
-HITS.append(("십자베기", fx, 60, 50, 4.5))
+# 1: cross - an overhead vertical cut from behind over the head down to the front,
+#    then a level cut wrapping from back-left around the front to back-right
+fx = arc3d(1, RIGHT, 0, 0, 150, -15, 3.0, 0)
+fx += arc3d(6, LEFT, 0, 90, -160, 160, 3.0, 4)
+fx += sound(11, "entity.player.attack.sweep", 0.9, 0.8)
+fx += sound(12, "entity.player.attack.sweep", 0.9, 1.0, delay=4)
+HITS.append(("십자 베기", fx, 60, None, 4.5))
 
-# 2: turning cross - an X, which then turns 45 degrees into a +, its trail sweeping a disc
-fx = cross_line(1, RIGHT, 45, 2.3, 1.3, 1.5, 0, ticks=5)
-fx += cross_line(4, LEFT, 135, 2.3, 1.3, 1.5, 0, ticks=5)
-fx += spin_cross(7, RIGHT, 2.35, 1.3, 1.5, 45, 45, 10, 6)
-fx += sparks(9, 2.3, 1.3, 6, 15)
-fx += sound(10, "entity.player.attack.sweep", 0.9, 0.85)
-fx += sound(11, "entity.player.attack.sweep", 0.6, 1.1, delay=6)
-fx += sound(12, "entity.player.attack.crit", 0.5, 0.8, delay=15)
-HITS.append(("회전 십자", fx, 60, 50, 4.5))
+# 2: X - two diagonal planes crossing, one rising, one falling
+fx = arc3d(1, RIGHT, 0, 45, -140, 150, 3.1, 0)
+fx += arc3d(6, LEFT, 0, -45, 140, -150, 3.1, 3)
+fx += sound(11, "entity.player.attack.sweep", 0.9, 0.9)
+fx += sound(12, "entity.player.attack.sweep", 0.9, 1.1, delay=3)
+HITS.append(("X 교차", fx, 60, None, 4.5))
 
-# 3: spinning disc thrust - a disc whirls in front, then a long light line pierces through it
-fx = disc(1, RIGHT, 1.8, 1.3, 0.9, 16, 0, turns=2.5)
-fx += eq(4, "0.6+6.4*t/48", "1.3", "0", 6, 8, delay=8, color=LEFT[1])          # the piercing line
-fx += eq(5, "0.6+6.4*t/24", "1.3", "0", 3, 8, delay=8, particle="end_rod")
-fx += sparks(6, 1.8, 1.3, 10, 10, spread=1.6)
-fx += sound(7, "entity.player.attack.sweep", 0.7, 0.7)
-fx += sound(8, "entity.player.attack.strong", 0.8, 1.2, delay=8)
-HITS.append(("회전 원판 찌르기", fx, 60, 25, 7))
+# 3: windmill - vertical cuts on both flanks, turned 60 degrees left and right,
+#    one rising from below-behind, one falling from overhead
+fx = arc3d(1, RIGHT, 60, 0, -20, 200, 2.9, 0)
+fx += arc3d(6, LEFT, -60, 0, 200, -20, 2.9, 2)
+fx += sound(11, "entity.player.attack.sweep", 0.8, 1.1)
+fx += sound(12, "entity.player.attack.strong", 0.7, 0.9, delay=3)
+HITS.append(("풍차 베기", fx, 60, None, 4.5))
 
-# 4: twin wheel - both blades revolve around the player one and a half times
-fx = orbit(1, RIGHT, 0.0, 18, 0, h=1.25)
-fx += orbit(2, LEFT, 3.1416, 18, 0, h=0.85)
-x = "3.05*cos(0.2618*t)"
-fx += eq(3, x, "1.05", "3.05*sin(0.2618*t)", 24, 1, delay=17, particle="end_rod", orient=False)
-fx += eq(4, "2.4*cos(0.7854*t)", "1.05", "2.4*sin(0.7854*t)", 8, 1, delay=17,
+# 4: gyroscope - a full level spin and a full spin on a steep tilted plane, opposite directions
+fx = arc3d(1, RIGHT, 0, 90, 180, -180, 3.0, 0, ticks=7, n=105)
+fx += arc3d(6, LEFT, 90, 60, -180, 180, 3.2, 2, ticks=7, n=105)
+fx += sound(11, "entity.player.attack.sweep", 0.9, 0.8)
+fx += sound(12, "entity.player.attack.sweep", 0.9, 0.9, delay=4)
+HITS.append(("자이로 회전", fx, 60, None, 4.5))
+
+# 5: great cross - four big cuts in quick succession wrapping the body in every direction
+#    (overhead, level, both diagonals), then embers burst out on a sphere
+fx = arc3d(1, RIGHT, 0, 0, 160, -15, 3.6, 0, width=0.9)
+fx += arc3d(6, LEFT, 0, 90, -170, 170, 3.6, 3, width=0.9)
+fx += arc3d(11, RIGHT, 30, 45, -150, 160, 3.8, 6, width=0.9)
+fx += arc3d(16, LEFT, -30, -45, 150, -160, 3.8, 9, width=0.9)
+fx += burst(21, 3.0, 40, 15)
+fx += eq(23, "2.8*cos(0.5236*t)", "1.0", "2.8*sin(0.5236*t)", 12, delay=15,
          particle="sweep_attack", orient=False)
-fx += sound(5, "entity.player.attack.sweep", 0.7, 0.8)
-fx += sound(6, "entity.player.attack.sweep", 0.7, 0.9, delay=8)
-fx += sound(7, "entity.player.attack.sweep", 0.9, 1.0, delay=16)
-HITS.append(("쌍륜", fx, 60, None, 4.5))
-
-# 5: great cross - a huge + carved in front, which spins like a shuriken and bursts
-fx = cross_line(1, RIGHT, 90, 3.0, 1.6, 2.6, 0, ticks=7, n=84, bow=0.8, width=0.24)
-fx += cross_line(4, LEFT, 0, 3.0, 1.6, 2.6, 7, ticks=7, n=84, bow=0.8, width=0.24)
-fx += spin_cross(7, RIGHT, 3.05, 1.6, 2.6, 0, 180, 16, 14, pts=12)
-fx += disc(9, LEFT, 3.1, 1.6, 0.9, 12, 16, turns=2.0)
-fx += eq(12, "3.0", "1.6+3.0*sin(0.2618*t)", "3.0*cos(0.2618*t)", 24, 1, delay=30,
-         particle="end_rod")                                                    # closing rim
-fx += eq(13, "3.0", "1.6", "0", 2, 1, delay=30, particle="explosion_normal")
-fx += sparks(14, 3.0, 1.6, 16, 30, spread=2.4)
-fx += sound(15, "entity.player.attack.sweep", 1.0, 0.7)
-fx += sound(16, "entity.player.attack.sweep", 1.0, 0.8, delay=7)
-fx += sound(17, "entity.player.attack.crit", 0.8, 0.9, delay=14)
-fx += sound(18, "entity.generic.explode", 0.4, 1.6, delay=30)
-HITS.append(("대십자", fx, 150, 60, 6))
+fx += sound(24, "entity.player.attack.sweep", 1.0, 0.7)
+fx += sound(25, "entity.player.attack.sweep", 1.0, 0.8, delay=3)
+fx += sound(26, "entity.player.attack.sweep", 1.0, 0.9, delay=6)
+fx += sound(27, "entity.player.attack.sweep", 1.0, 1.0, delay=9)
+fx += sound(28, "entity.player.attack.crit", 0.9, 0.8, delay=15)
+HITS.append(("대십자 난무", fx, 150, None, 5.5))
 
 def build():
     out = [f"""# MagicSpells 3.5 (Spigot 1.12.2) + EffectLib
@@ -256,8 +218,8 @@ def build():
 #   칼날 색: 진홍 {RIGHT[0]} / {RIGHT[1]}, {LEFT[0]} / {LEFT[1]}, 심은 하양
 #
 # 우클릭 (엔티티에 대고 눌러도 동일): 5연속 콤보, 누를 때마다 다음 베기
-#   1 십자베기 -> 2 회전 십자 -> 3 회전 원판 찌르기 -> 4 쌍륜 -> 5 대십자
-#   십자베기와 회전을 중심으로 한 묵직한 연출 (한 타 0.4~0.9초)
+#   1 십자 베기 -> 2 X 교차 -> 3 풍차 베기 -> 4 자이로 회전 -> 5 대십자 난무
+#   두 칼날이 몸을 중심으로 위아래·사방의 여러 면을 크게 휘감아 베며, 서로 다른 면이 3차원 십자로 교차
 #   5타가 나간 뒤 {LOCK_TICKS // 20}초 동안 잠김 (쿨타임). 1~4타 사이에는 쿨타임 없음.
 #   콤보/잠금은 플레이어 변수로 관리 -> OP(magicspells.nocooldown)도 똑같이 적용됨.
 #
@@ -271,7 +233,7 @@ predefined-items:
         type: "{ITEM_TYPE}"
         name: "{ITEM_NAME}"
         lore:
-          - "&f두 자루의 검이 십자를 새기며 도는 &c&l&o쌍검&f이다."
+          - "&f두 자루의 검이 몸을 휘감아 사방을 베는 &c&l&o쌍검&f이다."
           - ""
           - "     &7&o우클릭 &7:: &c&l&o5연격 &7(5타 후 {LOCK_TICKS // 20}초 재사용 대기)"
         unbreakable: true
