@@ -9,8 +9,6 @@
     name: 루나_aura
     triggers:
         - ticks 10                  # 10틱(0.5초)마다
-    modifiers:
-        - holding 루나 required     # predefined-items 의 "루나"를 들고 있을 때만
     spells:
         - 루나_aura_fx
     str-cast-self: ""
@@ -19,6 +17,10 @@
     spell-class: ".instant.DummySpell"
     helper-spell: true
     str-cast-self: ""
+    # 패시브(ticks)에 붙인 모디파이어는 무시되는 경우가 있어 실제 시전 스펠에서 검사
+    modifiers:
+        - holding 루나 required     # predefined-items 의 "루나"를 들고 있을 때만
+    str-modifier-failed: ""
     effects:
         aura:
             position: caster
