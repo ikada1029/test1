@@ -430,16 +430,13 @@ def full_phase():
     fx += sound(sl(), "block.anvil.land", 0.6, 0.5, delay=2)
     out.append(fx_spell(f"{I}_f_sl_land_fx", fx))
     out.append(area(f"{I}_f_sl_land_area", dmg(120), 5.5))
-    out.append(spell(f"{I}_f_sl_land", f"""    spell-class: ".MultiSpell"
-    helper-spell: true
-    spells:
-        - {I}_f_sl_land_fx
-        - DELAY 2
-        - {I}_f_sl_land_area
-    str-cast-self: \"\""""))
-    out.append(leap(f"{I}_f_sl_leap", 12, 8, land=f"{I}_f_sl_land"))
-    out.append(skill(f"{I}_f_sl", "sl", [f"{I}_f_sl_fx", "DELAY 2", f"{I}_f_sl_leap"],
-                     "만월 쉬프트+좌클릭: 도약 후 내려찍기 (착지점에 보름달 충격파)"))
+    # LeapSpell only notices landing through fall damage, which a low leap never takes, so land-spell would
+    # never fire: the slam is timed instead. forward 7 / upward 8 flies about 6.7 blocks in 21 ticks
+    # (1.12 physics: gravity 0.08, drag 0.98 vertical, 0.91 horizontal).
+    out.append(leap(f"{I}_f_sl_leap", 7, 8))
+    out.append(skill(f"{I}_f_sl", "sl", [f"{I}_f_sl_fx", "DELAY 2", f"{I}_f_sl_leap", "DELAY 20", f"{I}_f_sl_land_fx",
+                                          "DELAY 2", f"{I}_f_sl_land_area"],
+                     "만월 쉬프트+좌클릭: 도약 후 내려찍기 (약 1초 뒤 착지점에 보름달 충격파)"))
 
     # ---- sneak + right (ultimate): 낙월 - a full moon rises over the field ahead and falls with the cut
     sl = Slots()
@@ -490,69 +487,94 @@ def full_phase():
 
 
 # ============================================================================================= new
+def shadowstep(name, offset, rng=14, yaw=0):
+    """Teleport next to the entity in the crosshair: offset is relative to the target's facing
+    (x: + in front / - behind, z: + to its right / - to its left). The caster takes the target's
+    facing turned by `yaw` (behind: 0 looks at its back; on its right side the target is on your
+    left, so -90 turns to face it; on its left side +90)."""
+    return spell(name, f"""    spell-class: ".targeted.ShadowstepSpell"
+    helper-spell: true
+    range: {rng}
+    relative-offset: "{offset[0]},0,{offset[1]}"
+    yaw: {yaw}
+    str-no-target: ""
+    str-no-landing-spot: ""
+    str-cast-self: \"\"""")
+
+
+def strike(name, dmg_, rng=4, fx=""):
+    eff = f"    effects:\n{fx}" if fx else ""
+    return spell(name, f"""    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    range: {rng}
+    damage: {dmg_}
+    target-players: true
+    str-no-target: ""
+    str-cast-self: ""
+{eff}""".rstrip("\n"))
+
+
+def at_target(text):
+    """Re-anchor effect entries on the spell's target, world-aligned."""
+    return text.replace("position: caster", "position: target").replace(
+        "orient: true\n                orientPitch: false", "orient: false")
+
+
 def new_phase():
     out = []
     pal = BLUE["new"]
+    # ---- left: five quick cuts in place (no movement: the mobility lives in the skills)
     cuts = [(tilt(40, 1), 130, -40), (tilt(40, -1), 130, -40), (Z, 100, -100), (tilt(20, 1), -110, 100), (Y, 140, -30)]
     for k, (v, a0, a1) in enumerate(cuts, 1):
         sl = Slots()
-        fx = afterimage(sl, 0, (0.0, 0, 0))
-        fx += streak(sl, (0.0, 0, 0), (0.8, 0, 0), 0, ticks=1, n=10, white=False)
-        fx += quick_cut(sl, 1, (0.8, 1.2, 0.0), v, a0, a1, r=2.0 if k < 5 else 2.4, thick=0.5 if k < 5 else 0.7)
-        fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2), delay=1)
+        fx = quick_cut(sl, 0, (0.3, 1.2, 0.0), v, a0, a1, r=2.0 if k < 5 else 2.4, thick=0.5 if k < 5 else 0.7)
+        fx += eq(sl(), "1.4+0.4*sin(3*t)", "1.2+0.5*cos(5*t)", "0.8*sin(2.3*t)", 6, delay=1, particle="crit_magic")
+        fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2))
         if k == 5:
-            fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=2)
+            fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=1)
         out.append(fx_spell(f"{I}_n_l{k}_fx", fx))
-        out.append(leap(f"{I}_n_l{k}_glide", 4, 1))
         out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), 4, cone=80))
-    out.append(combo("n", "삭 좌클릭: 미끄러지며 베기 5연격"))
-    # each hit also glides forward a little: splice the glide in before the effect
-    text = out[-1]
-    for k in range(1, 6):
-        text = text.replace(f"        - {I}_n_l{k}_fx\n", f"        - {I}_n_l{k}_glide\n        - {I}_n_l{k}_fx\n")
-    out[-1] = text
+    out.append(combo("n", "삭 좌클릭: 빠른 베기 5연격"))
 
-    # ---- right: dash through 6 blocks; a beat later the cuts flash along the path
+    # shared pieces: the afterimage left where you vanished, and the cut where you reappear
     sl = Slots()
     fx = afterimage(sl, 0, (0.0, 0, 0))
-    fx += streak(sl, (0.0, 0, 0), (6.0, 0, 0), 1, ticks=3)
-    for k in range(4):
-        cx = 1.2 + 1.3 * k
-        fx += half_moon(sl, 9 + k, (cx, 1.1, 0.0), Y, Z, r=1.0, a0=(130 if k % 2 else -130), a1=(-50 if k % 2 else 50),
-                        ticks=1, thick=0.35, chord=False, pal=pal, tip_pow=1.4)
-    fx += sound(sl(), "entity.enderdragon.flap", 0.6, 1.8, delay=1)
-    fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.6, delay=9)
-    fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.3, delay=11)
-    out.append(fx_spell(f"{I}_n_r_fx", fx))
-    out.append(leap(f"{I}_n_r_dash", 22, 2))
-    # hits are judged from where the dash starts (an area spell centres on the caster when it is cast;
-    # judged after the dash, the enemies passed through would be behind)
-    out.append(area(f"{I}_n_r_area", dmg(90), 7, cone=20))
-    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_r_fx", f"{I}_n_r_area", f"{I}_n_r_dash"],
-                     "삭 우클릭: 돌진 관통 (출발 지점에서 경로 판정, 한 박자 뒤 지나간 자리가 베이는 연출)"))
-
-    # ---- sneak + left: three zigzag dashes, a cut at each turn
+    fx += eq(sl(), "0.3*sin(2.39996*t)", "0.2+0.12*t", "0.3*cos(2.39996*t)", 14, delay=0, particle="crit_magic", orient=False)
+    fx += sound(sl(), "entity.endermen.teleport", 0.6, 1.6)
+    out.append(fx_spell(f"{I}_n_vanish", fx))
     sl = Slots()
-    nodes = [(0.0, 0, 0.0), (2.4, 0, 1.8), (4.6, 0, -1.8), (7.0, 0, 0.6)]
-    fx = afterimage(sl, 0, nodes[0])
-    for k in range(3):
-        a, b = nodes[k], nodes[k + 1]
-        t0 = 1 + 4 * k
-        fx += streak(sl, a, b, t0, ticks=2, n=18)
-        fx += afterimage(sl, t0 + 2, b)
-        fx += quick_cut(sl, t0 + 2, (b[0], 1.2, b[2]), tilt(35, 1 if k % 2 == 0 else -1), 130, -40, r=1.6)
-        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.5 + 0.1 * k, 2), delay=t0 + 2)
-    fx += sound(sl(), "entity.enderdragon.flap", 0.5, 2.0, delay=1)
-    out.append(fx_spell(f"{I}_n_sl_fx", fx))
-    out.append(leap(f"{I}_n_sl_d1", 9, 1, rot=37))
-    out.append(leap(f"{I}_n_sl_d2", 11, 1, rot=-62))
-    out.append(leap(f"{I}_n_sl_d3", 9, 1, rot=55))
-    out.append(area(f"{I}_n_sl_area", dmg(45), 3.5))
-    out.append(skill(f"{I}_n_sl", "sl", [f"{I}_n_sl_fx", f"{I}_n_sl_area", f"{I}_n_sl_d1", "DELAY 4", f"{I}_n_sl_area",
-                                          f"{I}_n_sl_d2", "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d3", "DELAY 4",
-                                          f"{I}_n_sl_area"],
-                     "삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (출발 지점과 꺾이는 지점마다 베기)"))
+    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), tilt(35, 1), 130, -40, r=1.8, thick=0.55)
+    fx += afterimage(sl, 0, (0.0, 0, 0))
+    fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.7)
+    out.append(fx_spell(f"{I}_n_appear_a", fx))
+    sl = Slots()
+    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), tilt(35, -1), 130, -40, r=1.8, thick=0.55)
+    fx += afterimage(sl, 0, (0.0, 0, 0))
+    fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.9)
+    out.append(fx_spell(f"{I}_n_appear_b", fx))
+    sl = Slots()
+    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), Z, 110, -110, r=2.0, thick=0.7)
+    fx += eq(sl(), "1.2", "1.2", "0", 14, delay=1, particle="fireworks_spark")
+    fx += sound(sl(), "entity.player.attack.crit", 1.0, 1.2)
+    out.append(fx_spell(f"{I}_n_appear_c", fx))
+    out.append(shadowstep(f"{I}_n_step_back", (-1.2, 0.0)))
+    out.append(shadowstep(f"{I}_n_step_right", (0.0, 1.4), yaw=-90))
+    out.append(shadowstep(f"{I}_n_step_left", (0.0, -1.4), yaw=90))
 
+    # ---- right: 섬영 - vanish, reappear behind the aimed target (14 blocks) and cut it
+    out.append(strike(f"{I}_n_r_hit", dmg(110)))
+    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_vanish", f"{I}_n_step_back(mode=full)", f"{I}_n_appear_a",
+                                        f"{I}_n_r_hit(mode=full)"],
+                     "삭 우클릭: 섬영 - 조준한 대상의 등 뒤로 순간이동해 벰"))
+
+    # ---- sneak + left: 삼연영 - behind, right side, left side of the target, a cut each time
+    out.append(strike(f"{I}_n_sl_hit", dmg(60)))
+    out.append(strike(f"{I}_n_sl_last", dmg(90)))
+    out.append(skill(f"{I}_n_sl", "sl", [
+        f"{I}_n_vanish", f"{I}_n_step_back(mode=full)", f"{I}_n_appear_a", f"{I}_n_sl_hit(mode=full)", "DELAY 4",
+        f"{I}_n_vanish", f"{I}_n_step_right(mode=full)", f"{I}_n_appear_b", f"{I}_n_sl_hit(mode=full)", "DELAY 4",
+        f"{I}_n_vanish", f"{I}_n_step_left(mode=full)", f"{I}_n_appear_c", f"{I}_n_sl_last(mode=full)"],
+        "삭 쉬프트+좌클릭: 삼연영 - 대상의 뒤, 오른쪽, 왼쪽으로 순간이동하며 세 번 벰 (옆에 설 때는 대상 쪽으로 돌아섬)"))
     # ---- sneak + right (ultimate): 삭야 - darkness falls, the blade crosses the ring sixteen times in
     #      two overlapping stars (one tick each), hits land all the while, then every path flashes white
     sl = Slots()
@@ -591,7 +613,7 @@ def new_phase():
     steps += ["DELAY 4", f"{I}_n_sr_flash"]
     out.append(skill(f"{I}_n_sr", "sr", steps, "삭 쉬프트+우클릭 (궁극): 삭야 - 어둠 속에서 16번 가로지른 뒤 한꺼번에 번쩍임"))
 
-    # ---- double sneak: dodge back, then strike the entity you aim at (up to 12 blocks)
+    # ---- double sneak: dodge back, then (0.3 s later) teleport behind the aimed target and cut it
     sl = Slots()
     fx = afterimage(sl, 0, (0.0, 0, 0))
     fx += streak(sl, (0.0, 0, 0), (-3.0, 0, 0), 0, ticks=2, n=14, white=False)
@@ -599,30 +621,11 @@ def new_phase():
     out.append(fx_spell(f"{I}_n_ss_fx", fx))
     out.append(leap(f"{I}_n_ss_dodge", 9, 3, rot=180))
     out.append(potion(f"{I}_n_ss_guard", 11, 2, 10))
-    hit = Slots()
-    hfx = ""
-    for k in range(6):                                 # short blades crossing at the target from all sides
-        ang = math.radians(30 * k)
-        u = (math.cos(ang), 0.0, math.sin(ang))
-        hfx += half_moon(hit, 4 + k, (0.0, 1.0, 0.0), u, Y, r=1.1, a0=110, a1=-110, ticks=1, thick=0.35, chord=False,
-                         pal=pal, tip_pow=1.4).replace("position: caster", "position: target").replace(
-                             "orient: true\n                orientPitch: false", "orient: false")
-    hfx += eq(hit(), "0", "1.0", "0", 12, delay=10, particle="fireworks_spark", orient=False).replace("position: caster", "position: target")
-    hfx += sound(hit(), "entity.player.attack.crit", 1.0, 1.2, delay=10)
-    out.append(spell(f"{I}_n_ss_strike", f"""    spell-class: ".targeted.PainSpell"
-    helper-spell: true
-    range: 12
-    damage: 100
-    target-players: true
-    str-no-target: ""
-    str-cast-self: ""
-    effects:
-{hfx}"""))
-    # the target is picked (and hit) before stepping back: aimed after the dodge, distance and angle would
-    # have changed; the blades at the target are delayed so they still play after the dodge
-    out.append(skill(f"{I}_n_ss", "ss", [f"{I}_n_ss_strike(mode=full)", f"{I}_n_ss_fx", f"{I}_n_ss_dodge",
-                                          f"{I}_n_ss_guard"],
-                     "삭 쉬프트 두 번: 조준한 대상(12칸)을 먼저 잡아 베고 뒤로 회피 (칼날 연출은 회피 뒤에)"))
+    out.append(strike(f"{I}_n_ss_hit", dmg(100)))
+    out.append(skill(f"{I}_n_ss", "ss", [f"{I}_n_ss_fx", f"{I}_n_ss_dodge", f"{I}_n_ss_guard", "DELAY 6",
+                                          f"{I}_n_vanish", f"{I}_n_step_back(mode=full)", f"{I}_n_appear_c",
+                                          f"{I}_n_ss_hit(mode=full)"],
+                     "삭 쉬프트 두 번: 뒤로 회피 -> 0.3초 뒤 조준한 대상의 등 뒤로 순간이동해 벰"))
     return out
 
 
