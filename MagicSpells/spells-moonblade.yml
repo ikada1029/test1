@@ -1213,6 +1213,8 @@ moonblade_c_l1_area:
     horizontal-radius: 2.9
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 2.9 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -1550,6 +1552,8 @@ moonblade_c_l2_area:
     horizontal-radius: 2.9
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 2.9 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -1887,6 +1891,8 @@ moonblade_c_l3_area:
     horizontal-radius: 2.9
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 2.9 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -2224,6 +2230,8 @@ moonblade_c_l4_area:
     horizontal-radius: 2.9
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 2.9 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -2652,9 +2660,68 @@ moonblade_c_l5_fx:
 moonblade_c_l5_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 6
+    horizontal-radius: 2.9
     vertical-radius: 3
-    cone: 30
+    cone: 70
+    entity-target-modifiers:
+        - distancelessthan 2.9 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_70
+    str-cast-self: ""
+moonblade_c_l5_w1:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.6
+    vertical-radius: 3
+    cone: 25
+    entity-target-modifiers:
+        - distancelessthan 3.6 required
+        - distancemorethan 2.9 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_70
+    str-cast-self: ""
+moonblade_c_l5_w2:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 5.0
+    vertical-radius: 3
+    cone: 20
+    entity-target-modifiers:
+        - distancelessthan 5.0 required
+        - distancemorethan 3.6 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_70
+    str-cast-self: ""
+moonblade_c_l5_w3:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 6.0
+    vertical-radius: 3
+    cone: 17
+    entity-target-modifiers:
+        - distancelessthan 6.0 required
+        - distancemorethan 5.0 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -2683,9 +2750,10 @@ moonblade_c_l1:
     cooldown: 0.25
     spells:
         - moonblade_c_l1_fx
-        - moonblade_c_l1_area
         - DELAY 1
         - moonblade_c_l1_step
+        - DELAY 3
+        - moonblade_c_l1_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_c_l1_step:
@@ -2701,9 +2769,10 @@ moonblade_c_l2:
     cooldown: 0.25
     spells:
         - moonblade_c_l2_fx
-        - moonblade_c_l2_area
         - DELAY 1
         - moonblade_c_l2_step
+        - DELAY 3
+        - moonblade_c_l2_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_c_l2_step:
@@ -2719,9 +2788,10 @@ moonblade_c_l3:
     cooldown: 0.25
     spells:
         - moonblade_c_l3_fx
-        - moonblade_c_l3_area
         - DELAY 1
         - moonblade_c_l3_step
+        - DELAY 2
+        - moonblade_c_l3_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_c_l3_step:
@@ -2737,9 +2807,10 @@ moonblade_c_l4:
     cooldown: 0.25
     spells:
         - moonblade_c_l4_fx
-        - moonblade_c_l4_area
         - DELAY 1
         - moonblade_c_l4_step
+        - DELAY 3
+        - moonblade_c_l4_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_c_l4_step:
@@ -2755,9 +2826,16 @@ moonblade_c_l5:
     cooldown: 0.25
     spells:
         - moonblade_c_l5_fx
-        - moonblade_c_l5_area
         - DELAY 1
         - moonblade_c_l5_step
+        - DELAY 2
+        - moonblade_c_l5_area
+        - DELAY 1
+        - moonblade_c_l5_w1
+        - DELAY 1
+        - moonblade_c_l5_w2
+        - DELAY 1
+        - moonblade_c_l5_w3
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_c_l5_step:
@@ -3012,12 +3090,14 @@ moonblade_c_r_fx:
             volume: 0.6
             pitch: 1.8
 
-moonblade_c_r_area:
+moonblade_c_r_w1:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 9.5
+    horizontal-radius: 1.55
     vertical-radius: 3
-    cone: 10
+    cone: 70
+    entity-target-modifiers:
+        - distancelessthan 1.55 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -3028,7 +3108,140 @@ moonblade_c_r_area:
     spells:
         - moonblade_damage_90
     str-cast-self: ""
-# 초승 우클릭: 관통하는 큰 초승달
+moonblade_c_r_w2:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 2.65
+    vertical-radius: 3
+    cone: 50
+    entity-target-modifiers:
+        - distancelessthan 2.65 required
+        - distancemorethan 1.55 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w3:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.75
+    vertical-radius: 3
+    cone: 38
+    entity-target-modifiers:
+        - distancelessthan 3.75 required
+        - distancemorethan 2.65 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w4:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 4.85
+    vertical-radius: 3
+    cone: 31
+    entity-target-modifiers:
+        - distancelessthan 4.85 required
+        - distancemorethan 3.75 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w5:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 5.95
+    vertical-radius: 3
+    cone: 26
+    entity-target-modifiers:
+        - distancelessthan 5.95 required
+        - distancemorethan 4.85 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w6:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 7.05
+    vertical-radius: 3
+    cone: 22
+    entity-target-modifiers:
+        - distancelessthan 7.05 required
+        - distancemorethan 5.95 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w7:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 8.15
+    vertical-radius: 3
+    cone: 20
+    entity-target-modifiers:
+        - distancelessthan 8.15 required
+        - distancemorethan 7.05 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+moonblade_c_r_w8:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 9.5
+    vertical-radius: 3
+    cone: 18
+    entity-target-modifiers:
+        - distancelessthan 9.5 required
+        - distancemorethan 8.15 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_90
+    str-cast-self: ""
+# 초승 우클릭: 관통하는 큰 초승달 (초승달이 지나가는 순간 맞음)
 moonblade_c_r:
     spell-class: ".MultiSpell"
     helper-spell: true
@@ -3039,7 +3252,22 @@ moonblade_c_r:
         - moonblade_cd_r =4
     spells:
         - moonblade_c_r_fx
-        - moonblade_c_r_area
+        - DELAY 2
+        - moonblade_c_r_w1
+        - DELAY 1
+        - moonblade_c_r_w2
+        - DELAY 1
+        - moonblade_c_r_w3
+        - DELAY 1
+        - moonblade_c_r_w4
+        - DELAY 1
+        - moonblade_c_r_w5
+        - DELAY 1
+        - moonblade_c_r_w6
+        - DELAY 1
+        - moonblade_c_r_w7
+        - DELAY 1
+        - moonblade_c_r_w8
     str-cast-self: ""
 moonblade_c_sl_fx:
     spell-class: ".instant.DummySpell"
@@ -3684,11 +3912,13 @@ moonblade_c_sl_fx:
             volume: 0.8
             pitch: 1.3
 
-moonblade_c_sl_area:
+moonblade_c_sl_b1:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 8
+    horizontal-radius: 1.5
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 1.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -3699,7 +3929,115 @@ moonblade_c_sl_area:
     spells:
         - moonblade_damage_50
     str-cast-self: ""
-# 초승 쉬프트+좌클릭: 월선 - 초승달로 그리는 나선
+moonblade_c_sl_b2:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 2.5
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
+        - distancemorethan 1.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+moonblade_c_sl_b3:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.5
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 3.5 required
+        - distancemorethan 2.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+moonblade_c_sl_b4:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 4.5
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 4.5 required
+        - distancemorethan 3.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+moonblade_c_sl_b5:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 5.5
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 5.5 required
+        - distancemorethan 4.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+moonblade_c_sl_b6:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 6.5
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 6.5 required
+        - distancemorethan 5.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+moonblade_c_sl_b7:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 8.0
+    vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 8.0 required
+        - distancemorethan 6.5 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
+    str-cast-self: ""
+# 초승 쉬프트+좌클릭: 월선 - 초승달로 그리는 나선 (날개가 지나가는 거리마다 맞음)
 moonblade_c_sl:
     spell-class: ".MultiSpell"
     helper-spell: true
@@ -3710,12 +4048,45 @@ moonblade_c_sl:
         - moonblade_cd_sl =32
     spells:
         - moonblade_c_sl_fx
-        - DELAY 6
-        - moonblade_c_sl_area
-        - DELAY 8
-        - moonblade_c_sl_area
-        - DELAY 8
-        - moonblade_c_sl_area
+        - DELAY 5
+        - moonblade_c_sl_b1
+        - DELAY 2
+        - moonblade_c_sl_b2
+        - DELAY 2
+        - moonblade_c_sl_b1
+        - DELAY 1
+        - moonblade_c_sl_b3
+        - DELAY 1
+        - moonblade_c_sl_b2
+        - DELAY 1
+        - moonblade_c_sl_b4
+        - DELAY 1
+        - moonblade_c_sl_b1
+        - DELAY 1
+        - moonblade_c_sl_b3
+        - DELAY 1
+        - moonblade_c_sl_b2
+        - moonblade_c_sl_b5
+        - DELAY 1
+        - moonblade_c_sl_b4
+        - DELAY 1
+        - moonblade_c_sl_b6
+        - DELAY 1
+        - moonblade_c_sl_b3
+        - DELAY 1
+        - moonblade_c_sl_b5
+        - DELAY 1
+        - moonblade_c_sl_b4
+        - DELAY 1
+        - moonblade_c_sl_b6
+        - moonblade_c_sl_b7
+        - DELAY 2
+        - moonblade_c_sl_b5
+        - DELAY 2
+        - moonblade_c_sl_b6
+        - moonblade_c_sl_b7
+        - DELAY 4
+        - moonblade_c_sl_b7
     str-cast-self: ""
 moonblade_c_sr_fx:
     spell-class: ".instant.DummySpell"
@@ -4709,6 +5080,9 @@ moonblade_c_sr_rain:
     horizontal-radius: 9
     vertical-radius: 4
     cone: 40
+    entity-target-modifiers:
+        - distancelessthan 9 required
+        - distancemorethan 2.0 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -4725,6 +5099,9 @@ moonblade_c_sr_fall:
     horizontal-radius: 9
     vertical-radius: 4
     cone: 40
+    entity-target-modifiers:
+        - distancelessthan 9 required
+        - distancemorethan 2.0 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -4957,12 +5334,109 @@ moonblade_c_ss_leap:
     upward-velocity: 3
     cancel-damage: true
     str-cast-self: ""
-moonblade_c_ss_area:
+moonblade_c_ss_w1:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 9
+    horizontal-radius: 1.8
     vertical-radius: 3
-    cone: 15
+    cone: 45
+    entity-target-modifiers:
+        - distancelessthan 1.8 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_60
+    str-cast-self: ""
+moonblade_c_ss_w2:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.4
+    vertical-radius: 3
+    cone: 34
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
+        - distancemorethan 1.8 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_60
+    str-cast-self: ""
+moonblade_c_ss_w3:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 5.0
+    vertical-radius: 3
+    cone: 24
+    entity-target-modifiers:
+        - distancelessthan 5.0 required
+        - distancemorethan 3.4 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_60
+    str-cast-self: ""
+moonblade_c_ss_w4:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 6.6
+    vertical-radius: 3
+    cone: 19
+    entity-target-modifiers:
+        - distancelessthan 6.6 required
+        - distancemorethan 5.0 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_60
+    str-cast-self: ""
+moonblade_c_ss_w5:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 8.2
+    vertical-radius: 3
+    cone: 16
+    entity-target-modifiers:
+        - distancelessthan 8.2 required
+        - distancemorethan 6.6 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_60
+    str-cast-self: ""
+moonblade_c_ss_w6:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 9.0
+    vertical-radius: 3
+    cone: 14
+    entity-target-modifiers:
+        - distancelessthan 9.0 required
+        - distancemorethan 8.2 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -4986,7 +5460,17 @@ moonblade_c_ss:
         - moonblade_c_ss_fx
         - moonblade_c_ss_leap
         - DELAY 5
-        - moonblade_c_ss_area
+        - moonblade_c_ss_w1
+        - DELAY 1
+        - moonblade_c_ss_w2
+        - DELAY 1
+        - moonblade_c_ss_w3
+        - DELAY 1
+        - moonblade_c_ss_w4
+        - DELAY 1
+        - moonblade_c_ss_w5
+        - DELAY 1
+        - moonblade_c_ss_w6
     str-cast-self: ""
 
 # ===============================================================
@@ -5353,6 +5837,8 @@ moonblade_h_l1_area:
     horizontal-radius: 3.4
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -5723,6 +6209,8 @@ moonblade_h_l2_area:
     horizontal-radius: 3.4
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -6093,6 +6581,8 @@ moonblade_h_l3_area:
     horizontal-radius: 3.4
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -6463,6 +6953,8 @@ moonblade_h_l4_area:
     horizontal-radius: 3.4
     vertical-radius: 3
     cone: 70
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -7151,12 +7643,14 @@ moonblade_h_l5_fx:
             volume: 0.8
             pitch: 1.3
 
-moonblade_h_l5_area:
+moonblade_h_l5_pre:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 3.8
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 3.8 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -7165,7 +7659,25 @@ moonblade_h_l5_area:
     variable-mods-cast:
         - moonblade_busy =1
     spells:
-        - moonblade_damage_80
+        - moonblade_damage_35
+    str-cast-self: ""
+moonblade_h_l5_area:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.8
+    vertical-radius: 3
+    cone: 80
+    entity-target-modifiers:
+        - distancelessthan 3.8 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_50
     str-cast-self: ""
 # 반월 좌클릭: 반달 베기 5연격
 moonblade_h_l:
@@ -7185,9 +7697,10 @@ moonblade_h_l1:
     cooldown: 0.25
     spells:
         - moonblade_h_l1_fx
-        - moonblade_h_l1_area
         - DELAY 1
         - moonblade_h_l1_step
+        - DELAY 2
+        - moonblade_h_l1_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_h_l1_step:
@@ -7203,9 +7716,10 @@ moonblade_h_l2:
     cooldown: 0.25
     spells:
         - moonblade_h_l2_fx
-        - moonblade_h_l2_area
         - DELAY 1
         - moonblade_h_l2_step
+        - DELAY 2
+        - moonblade_h_l2_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_h_l2_step:
@@ -7221,9 +7735,10 @@ moonblade_h_l3:
     cooldown: 0.25
     spells:
         - moonblade_h_l3_fx
-        - moonblade_h_l3_area
         - DELAY 1
         - moonblade_h_l3_step
+        - DELAY 2
+        - moonblade_h_l3_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_h_l3_step:
@@ -7239,9 +7754,10 @@ moonblade_h_l4:
     cooldown: 0.25
     spells:
         - moonblade_h_l4_fx
-        - moonblade_h_l4_area
         - DELAY 1
         - moonblade_h_l4_step
+        - DELAY 2
+        - moonblade_h_l4_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_h_l4_step:
@@ -7257,9 +7773,12 @@ moonblade_h_l5:
     cooldown: 0.25
     spells:
         - moonblade_h_l5_fx
-        - moonblade_h_l5_area
         - DELAY 1
         - moonblade_h_l5_step
+        - DELAY 2
+        - moonblade_h_l5_pre
+        - DELAY 2
+        - moonblade_h_l5_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_h_l5_step:
@@ -7770,6 +8289,8 @@ moonblade_h_r_area:
     horizontal-radius: 3.8
     vertical-radius: 3
     cone: 100
+    entity-target-modifiers:
+        - distancelessthan 3.8 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -7791,7 +8312,7 @@ moonblade_h_r:
         - moonblade_cd_r =4
     spells:
         - moonblade_h_r_fx
-        - DELAY 4
+        - DELAY 3
         - moonblade_h_r_area
     str-cast-self: ""
 moonblade_h_sl_fx:
@@ -8260,11 +8781,31 @@ moonblade_h_sl_fx:
             volume: 0.6
             pitch: 1.3
 
+moonblade_h_sl_front:
+    spell-class: ".targeted.AreaEffectSpell"
+    helper-spell: true
+    horizontal-radius: 3.6
+    vertical-radius: 3
+    cone: 90
+    entity-target-modifiers:
+        - distancelessthan 3.6 required
+    max-targets: 50
+    point-blank: true
+    target-caster: false
+    target-invisible-players: false
+    fail-if-no-targets: false
+    variable-mods-cast:
+        - moonblade_busy =1
+    spells:
+        - moonblade_damage_70
+    str-cast-self: ""
 moonblade_h_sl_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
     horizontal-radius: 3.6
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 3.6 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -8287,7 +8828,7 @@ moonblade_h_sl:
     spells:
         - moonblade_h_sl_fx
         - DELAY 3
-        - moonblade_h_sl_area
+        - moonblade_h_sl_front
         - DELAY 4
         - moonblade_h_sl_area
     str-cast-self: ""
@@ -9920,6 +10461,8 @@ moonblade_h_sr_wrap:
     horizontal-radius: 3.4
     vertical-radius: 3
     cone: 90
+    entity-target-modifiers:
+        - distancelessthan 3.4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -9936,6 +10479,8 @@ moonblade_h_sr_split:
     horizontal-radius: 10
     vertical-radius: 4
     cone: 20
+    entity-target-modifiers:
+        - distancelessthan 10 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -9957,14 +10502,15 @@ moonblade_h_sr:
         - moonblade_cd_sr =120
     spells:
         - moonblade_h_sr_fx
+        - DELAY 3
+        - moonblade_h_sr_wrap
+        - DELAY 1
         - moonblade_h_sr_wrap
         - DELAY 3
         - moonblade_h_sr_wrap
         - DELAY 3
         - moonblade_h_sr_wrap
-        - DELAY 3
-        - moonblade_h_sr_wrap
-        - DELAY 12
+        - DELAY 11
         - moonblade_h_sr_split
     str-cast-self: ""
 moonblade_h_ss_fx:
@@ -10685,7 +11231,7 @@ moonblade_parry_fx:
         3:
             position: caster
             effect: effectlib
-            delay: 1
+            delay: 0
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6+-1.0*0.45*(sin(3.1416*(t/72))^0.7))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/72))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/72))^2))))"
@@ -10703,7 +11249,7 @@ moonblade_parry_fx:
         4:
             position: caster
             effect: effectlib
-            delay: 1
+            delay: 0
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6+-0.55*0.45*(sin(3.1416*(t/72))^0.7))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/72))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/72))^2))))"
@@ -10721,7 +11267,7 @@ moonblade_parry_fx:
         5:
             position: caster
             effect: effectlib
-            delay: 1
+            delay: 0
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6+-0.15*0.45*(sin(3.1416*(t/72))^0.7))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/72))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/72))^2))))"
@@ -10739,7 +11285,7 @@ moonblade_parry_fx:
         6:
             position: caster
             effect: effectlib
-            delay: 1
+            delay: 0
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6+0.1*0.45*(sin(3.1416*(t*3/72))^0.7))*(1.0*cos((1.7453+-3.4907*(1-(1-(t*3/72))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t*3/72))^2))))"
@@ -10756,7 +11302,7 @@ moonblade_parry_fx:
         7:
             position: caster
             effect: effectlib
-            delay: 3
+            delay: 2
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6-0.135*(1-t/8))*(1.0*cos((-1.7453+-0.5236*(1-(1-t/8)^2)))+0.0*sin((-1.7453+-0.5236*(1-(1-t/8)^2))))"
@@ -10774,7 +11320,7 @@ moonblade_parry_fx:
         8:
             position: caster
             effect: effectlib
-            delay: 4
+            delay: 3
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6-0.225)*(1.0*cos((1.7453+-3.4907*t/18))+0.0*sin((1.7453+-3.4907*t/18)))"
@@ -10792,7 +11338,7 @@ moonblade_parry_fx:
         9:
             position: caster
             effect: effectlib
-            delay: 3
+            delay: 2
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.6+0.1+0.25*sin(4.7*t))*(1.0*cos((1.7453+-3.4907*abs(sin(2.3*t))))+0.0*sin((1.7453+-3.4907*abs(sin(2.3*t)))))"
@@ -10809,7 +11355,7 @@ moonblade_parry_fx:
         10:
             position: caster
             effect: effectlib
-            delay: 3
+            delay: 2
             effectlib:
                 class: EquationEffect
                 xEquation: "0.822+0.0*t/20"
@@ -10827,7 +11373,7 @@ moonblade_parry_fx:
         11:
             position: caster
             effect: effectlib
-            delay: 3
+            delay: 2
             effectlib:
                 class: EquationEffect
                 xEquation: "0.822+0.0*t/9"
@@ -10844,7 +11390,7 @@ moonblade_parry_fx:
         12:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 1
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35+-1.0*0.225*(sin(3.1416*(t/60))^1.0))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/60))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/60))^2))))"
@@ -10862,7 +11408,7 @@ moonblade_parry_fx:
         13:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 1
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35+-0.55*0.225*(sin(3.1416*(t/60))^1.0))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/60))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/60))^2))))"
@@ -10880,7 +11426,7 @@ moonblade_parry_fx:
         14:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 1
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35+-0.15*0.225*(sin(3.1416*(t/60))^1.0))*(1.0*cos((1.7453+-3.4907*(1-(1-(t/60))^2)))+0.0*sin((1.7453+-3.4907*(1-(1-(t/60))^2))))"
@@ -10898,7 +11444,7 @@ moonblade_parry_fx:
         15:
             position: caster
             effect: effectlib
-            delay: 4
+            delay: 3
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35-0.068*(1-t/8))*(1.0*cos((-1.7453+-0.5236*(1-(1-t/8)^2)))+0.0*sin((-1.7453+-0.5236*(1-(1-t/8)^2))))"
@@ -10916,7 +11462,7 @@ moonblade_parry_fx:
         16:
             position: caster
             effect: effectlib
-            delay: 5
+            delay: 4
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35-0.113)*(1.0*cos((1.7453+-3.4907*t/15))+0.0*sin((1.7453+-3.4907*t/15)))"
@@ -10934,7 +11480,7 @@ moonblade_parry_fx:
         17:
             position: caster
             effect: effectlib
-            delay: 4
+            delay: 3
             effectlib:
                 class: EquationEffect
                 xEquation: "1.1+(1.35+0.1+0.25*sin(4.7*t))*(1.0*cos((1.7453+-3.4907*abs(sin(2.3*t))))+0.0*sin((1.7453+-3.4907*abs(sin(2.3*t)))))"
@@ -10951,7 +11497,7 @@ moonblade_parry_fx:
         18:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 1
             effectlib:
                 class: EquationEffect
                 xEquation: "2.54+0.5*sin(3.1*t)"
@@ -10968,7 +11514,7 @@ moonblade_parry_fx:
         19:
             position: caster
             effect: effectlib
-            delay: 2
+            delay: 1
             effectlib:
                 class: EquationEffect
                 xEquation: "2.54+0.2*sin(5*t)"
@@ -11002,6 +11548,8 @@ moonblade_parry_counter:
     helper-spell: true
     damage: 120
     target-players: true
+    variable-mods-cast:
+        - moonblade_busy =1
     str-cast-self: ""
 # 받아치기 성공: 자세 중 근접/투사체 피해를 무효화하고 공격자에게 반격 (원인을 지정해야 공격자를 알 수 있음)
 moonblade_parry:
@@ -11382,6 +11930,8 @@ moonblade_f_l1_area:
     horizontal-radius: 4
     vertical-radius: 3
     cone: 90
+    entity-target-modifiers:
+        - distancelessthan 4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -11683,6 +12233,8 @@ moonblade_f_l2_area:
     horizontal-radius: 4
     vertical-radius: 3
     cone: 90
+    entity-target-modifiers:
+        - distancelessthan 4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -11984,6 +12536,8 @@ moonblade_f_l3_area:
     horizontal-radius: 4
     vertical-radius: 3
     cone: 90
+    entity-target-modifiers:
+        - distancelessthan 4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -12285,6 +12839,8 @@ moonblade_f_l4_area:
     horizontal-radius: 4
     vertical-radius: 3
     cone: 90
+    entity-target-modifiers:
+        - distancelessthan 4 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -12741,6 +13297,8 @@ moonblade_f_l5_area:
     helper-spell: true
     horizontal-radius: 5.5
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 5.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -12769,9 +13327,10 @@ moonblade_f_l1:
     cooldown: 0.5
     spells:
         - moonblade_f_l1_fx
-        - moonblade_f_l1_area
         - DELAY 1
         - moonblade_f_l1_step
+        - DELAY 7
+        - moonblade_f_l1_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_f_l1_step:
@@ -12787,9 +13346,10 @@ moonblade_f_l2:
     cooldown: 0.5
     spells:
         - moonblade_f_l2_fx
-        - moonblade_f_l2_area
         - DELAY 1
         - moonblade_f_l2_step
+        - DELAY 3
+        - moonblade_f_l2_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_f_l2_step:
@@ -12805,9 +13365,10 @@ moonblade_f_l3:
     cooldown: 0.5
     spells:
         - moonblade_f_l3_fx
-        - moonblade_f_l3_area
         - DELAY 1
         - moonblade_f_l3_step
+        - DELAY 5
+        - moonblade_f_l3_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_f_l3_step:
@@ -12823,9 +13384,10 @@ moonblade_f_l4:
     cooldown: 0.5
     spells:
         - moonblade_f_l4_fx
-        - moonblade_f_l4_area
         - DELAY 1
         - moonblade_f_l4_step
+        - DELAY 3
+        - moonblade_f_l4_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_f_l4_step:
@@ -12841,9 +13403,10 @@ moonblade_f_l5:
     cooldown: 0.5
     spells:
         - moonblade_f_l5_fx
-        - moonblade_f_l5_area
         - DELAY 1
         - moonblade_f_l5_step
+        - DELAY 7
+        - moonblade_f_l5_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_f_l5_step:
@@ -13213,6 +13776,8 @@ moonblade_f_r_area:
     helper-spell: true
     horizontal-radius: 4.5
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 4.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -13241,7 +13806,7 @@ moonblade_f_r:
         - moonblade_cd_r =4
     spells:
         - moonblade_f_r_fx
-        - DELAY 14
+        - DELAY 16
         - moonblade_f_r_area
         - moonblade_f_r_push
     str-cast-self: ""
@@ -13613,6 +14178,8 @@ moonblade_f_sl_land_area:
     helper-spell: true
     horizontal-radius: 5.5
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 5.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -14346,6 +14913,8 @@ moonblade_f_sr_area:
     horizontal-radius: 13
     vertical-radius: 5
     cone: 35
+    entity-target-modifiers:
+        - distancelessthan 13 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -15078,6 +15647,8 @@ moonblade_n_l1_area:
     horizontal-radius: 2.5
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -15415,6 +15986,8 @@ moonblade_n_l2_area:
     horizontal-radius: 2.5
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -15752,6 +16325,8 @@ moonblade_n_l3_area:
     horizontal-radius: 2.5
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -16089,6 +16664,8 @@ moonblade_n_l4_area:
     horizontal-radius: 2.5
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -16443,6 +17020,8 @@ moonblade_n_l5_area:
     horizontal-radius: 2.5
     vertical-radius: 3
     cone: 80
+    entity-target-modifiers:
+        - distancelessthan 2.5 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -16471,9 +17050,10 @@ moonblade_n_l1:
     cooldown: 0.25
     spells:
         - moonblade_n_l1_fx
-        - moonblade_n_l1_area
         - DELAY 1
         - moonblade_n_l1_step
+        - DELAY 1
+        - moonblade_n_l1_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_n_l1_step:
@@ -16489,9 +17069,10 @@ moonblade_n_l2:
     cooldown: 0.25
     spells:
         - moonblade_n_l2_fx
-        - moonblade_n_l2_area
         - DELAY 1
         - moonblade_n_l2_step
+        - DELAY 1
+        - moonblade_n_l2_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_n_l2_step:
@@ -16507,9 +17088,10 @@ moonblade_n_l3:
     cooldown: 0.25
     spells:
         - moonblade_n_l3_fx
-        - moonblade_n_l3_area
         - DELAY 1
         - moonblade_n_l3_step
+        - DELAY 1
+        - moonblade_n_l3_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_n_l3_step:
@@ -16525,9 +17107,10 @@ moonblade_n_l4:
     cooldown: 0.25
     spells:
         - moonblade_n_l4_fx
-        - moonblade_n_l4_area
         - DELAY 1
         - moonblade_n_l4_step
+        - DELAY 1
+        - moonblade_n_l4_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_n_l4_step:
@@ -16543,9 +17126,10 @@ moonblade_n_l5:
     cooldown: 0.25
     spells:
         - moonblade_n_l5_fx
-        - moonblade_n_l5_area
         - DELAY 1
         - moonblade_n_l5_step
+        - DELAY 1
+        - moonblade_n_l5_area
     str-cast-self: ""
     str-on-cooldown: ""
 moonblade_n_l5_step:
@@ -17596,6 +18180,8 @@ moonblade_n_r_hit:
     range: 4
     damage: 110
     target-players: true
+    variable-mods-cast:
+        - moonblade_busy =1
     str-no-target: ""
     str-cast-self: ""
 # 삭 우클릭: 섬영 - 조준한 대상의 등 뒤로 순간이동해 벰
@@ -17611,6 +18197,7 @@ moonblade_n_r:
         - moonblade_n_vanish
         - moonblade_n_step_back(mode=full)
         - moonblade_n_appear_a
+        - DELAY 1
         - moonblade_n_r_hit(mode=full)
     str-cast-self: ""
 moonblade_n_sl_hit:
@@ -17619,6 +18206,8 @@ moonblade_n_sl_hit:
     range: 4
     damage: 60
     target-players: true
+    variable-mods-cast:
+        - moonblade_busy =1
     str-no-target: ""
     str-cast-self: ""
 moonblade_n_sl_last:
@@ -17627,6 +18216,8 @@ moonblade_n_sl_last:
     range: 4
     damage: 90
     target-players: true
+    variable-mods-cast:
+        - moonblade_busy =1
     str-no-target: ""
     str-cast-self: ""
 # 삭 쉬프트+좌클릭: 삼연영 - 대상의 뒤, 오른쪽, 왼쪽으로 순간이동하며 세 번 벰 (옆에 설 때는 대상 쪽으로 돌아섬)
@@ -17642,16 +18233,19 @@ moonblade_n_sl:
         - moonblade_n_vanish
         - moonblade_n_step_back(mode=full)
         - moonblade_n_appear_a
+        - DELAY 1
         - moonblade_n_sl_hit(mode=full)
         - DELAY 4
         - moonblade_n_vanish
         - moonblade_n_step_right(mode=full)
         - moonblade_n_appear_b
+        - DELAY 1
         - moonblade_n_sl_hit(mode=full)
         - DELAY 4
         - moonblade_n_vanish
         - moonblade_n_step_left(mode=full)
         - moonblade_n_appear_c
+        - DELAY 1
         - moonblade_n_sl_last(mode=full)
     str-cast-self: ""
 moonblade_n_sr_fx:
@@ -18905,6 +19499,8 @@ moonblade_n_sr_cut:
     helper-spell: true
     horizontal-radius: 6.0
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 6.0 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -18920,6 +19516,8 @@ moonblade_n_sr_flash:
     helper-spell: true
     horizontal-radius: 6.0
     vertical-radius: 3
+    entity-target-modifiers:
+        - distancelessthan 6.0 required
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -19086,6 +19684,8 @@ moonblade_n_ss_hit:
     range: 4
     damage: 100
     target-players: true
+    variable-mods-cast:
+        - moonblade_busy =1
     str-no-target: ""
     str-cast-self: ""
 # 삭 쉬프트 두 번: 뒤로 회피 -> 0.3초 뒤 조준한 대상의 등 뒤로 순간이동해 벰
@@ -19105,6 +19705,7 @@ moonblade_n_ss:
         - moonblade_n_vanish
         - moonblade_n_step_back(mode=full)
         - moonblade_n_appear_c
+        - DELAY 1
         - moonblade_n_ss_hit(mode=full)
     str-cast-self: ""
 
@@ -19146,11 +19747,6 @@ moonblade_damage_70:
     spell-class: ".targeted.PainSpell"
     helper-spell: true
     damage: 70
-    target-players: true
-moonblade_damage_80:
-    spell-class: ".targeted.PainSpell"
-    helper-spell: true
-    damage: 80
     target-players: true
 moonblade_damage_90:
     spell-class: ".targeted.PainSpell"
