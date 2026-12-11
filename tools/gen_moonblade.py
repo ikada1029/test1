@@ -20,8 +20,22 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from moonfx import (BLUE, K, WHITE, Slots, X, Y, Z, afterimage, crescent, eq, ground_impact,  # noqa: E402
-                    half_moon, moon_disc, moon_icon, phase_wash, quick_cut, sound, spiral_flight, streak, tilt,
-                    windup)
+                    half_moon, hit_sparks, hq_cut, moon_disc, moon_icon, phase_wash, sound, spiral_flight, streak,
+                    tilt, windup, windup_phase)
+
+# blade reach (cut radius around the body) and hit radius of the basic cuts: full moon reaches furthest,
+# then half, crescent, new
+REACH = {"full": 3.4, "half": 2.7, "crescent": 2.3, "new": 1.9}
+HIT = {"full": 4.0, "half": 3.4, "crescent": 2.9, "new": 2.5}
+
+
+def launch(sl, delay, phase="crescent", x0=0.0):
+    """A crescent wave leaves the blade: wind-up glint and a burst at the blade (x0 shifts it along x)."""
+    out = windup_phase(sl, delay, phase, ticks=2, at=(x0 + 0.2, 1.6, 0.5))
+    out += eq(sl(), f"{x0 + 1.0}+0.3*sin(3*t)", "1.3+0.5*sin(2.39996*t)", "0.5*cos(2.39996*t)", 12, delay=delay + 2,
+              particle="crit_magic")
+    out += eq(sl(), f"{x0 + 1.0}", "1.3", "0", 6, delay=delay + 2, particle="fireworks_spark")
+    return out
 
 I = "moonblade"
 ITEM_TYPE = "276"                                  # diamond sword
@@ -96,30 +110,32 @@ def crescent_phase():
     out = []
     pal = BLUE["crescent"]
     # ---- left: five crescent-shaped cuts (diag, opposite diag, level, vertical, wide level + wave)
-    cuts = [(tilt(40, 1), 140, -35, 2.4), (tilt(40, -1), 140, -35, 2.4), (Z, 110, -110, 2.5), (Y, 150, -25, 2.4),
-            (Z, -120, 120, 2.7)]
-    for k, (v, a0, a1, r) in enumerate(cuts, 1):
+    cuts = [(tilt(40, 1), 140, -35), (tilt(40, -1), 140, -35), (Z, 110, -110), (Y, 150, -25), (Z, -120, 120)]
+    for k, (v, a0, a1) in enumerate(cuts, 1):
         sl = Slots()
-        fx = half_moon(sl, 0, (0.0, 1.25, 0.0), X, v, r=r, a0=a0, a1=a1, ticks=3, thick=0.6 if k < 5 else 0.75,
-                       chord=False, pal=pal, tip_pow=1.5)
-        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.4 + 0.08 * k, 2))
+        fx, front = hq_cut(sl, 0, "crescent", v, a0, a1, r=REACH["crescent"] + (0.2 if k == 5 else 0.0),
+                           thick=0.6 if k < 5 else 0.75, C=(0.0, 1.25, 0.0), big=(k == 5))
+        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.4 + 0.08 * k, 2), delay=2)
+        fx += sound(sl(), "entity.player.attack.strong" if k < 5 else "entity.player.attack.crit", 0.5, 1.4, delay=front)
         if k == 5:
-            fx += crescent(sl, 2, D0=1.5, speed=1.4, frames=4, Rw=1.3, thick=0.4, roll=0, per=10)
-            fx += sound(sl(), "entity.player.attack.sweep", 0.6, 1.9, delay=2)
+            fx += crescent(sl, front, D0=1.5, speed=1.4, frames=4, Rw=1.3, thick=0.4, roll=0, per=10)
+            fx += sound(sl(), "entity.player.attack.sweep", 0.6, 1.9, delay=front)
         out.append(fx_spell(f"{I}_c_l{k}_fx", fx))
-        out.append(area(f"{I}_c_l{k}_area", dmg(40 if k < 5 else 70), 3.5 if k < 5 else 6, cone=70 if k < 5 else 30))
+        out.append(area(f"{I}_c_l{k}_area", dmg(40 if k < 5 else 70), HIT["crescent"] if k < 5 else 6,
+                        cone=70 if k < 5 else 30))
     out.append(combo("c", "초승 좌클릭: 초승달 베기 5연격"))
 
-    # ---- right: one big crescent piercing 14 blocks, leaving a thin moonlit trail
+    # ---- right: one big crescent piercing 9.5 blocks, leaving a thin moonlit trail
     sl = Slots()
-    fx = crescent(sl, 0, D0=1.0, speed=1.7, frames=8, Rw=2.3, thick=0.7, roll=0, per=12)
-    fx += eq(sl(), "1.0+13*t/40", "1.3+0.05*sin(5*t)", "0", 10, 4, period=2, delay=2, particle="end_rod")
-    fx += eq(sl(), "14.5+0.6*sin(3*t)", "1.3+0.6*cos(4*t)", "0.8*sin(5*t)", 12, delay=8, particle="crit_magic")
-    fx += eq(sl(), "14.5", "1.3", "0", 16, delay=8, particle="fireworks_spark")
-    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.3)
-    fx += sound(sl(), "block.note.chime", 0.6, 1.8, delay=8)
+    fx = launch(sl, 0)
+    fx += crescent(sl, 2, D0=1.0, speed=1.1, frames=8, Rw=2.3, thick=0.7, roll=0, per=12)
+    fx += eq(sl(), "1.0+8.5*t/40", "1.3+0.05*sin(5*t)", "0", 10, 4, period=2, delay=2, particle="end_rod")
+    fx += hit_sparks(sl, 10, (9.8, 1.3, 0.0), "crescent", n=20, big=True)
+    fx += eq(sl(), "9.8", "1.3", "0", 16, delay=10, particle="fireworks_spark")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.3, delay=2)
+    fx += sound(sl(), "block.note.chime", 0.6, 1.8, delay=10)
     out.append(fx_spell(f"{I}_c_r_fx", fx))
-    out.append(area(f"{I}_c_r_area", dmg(90), 14, cone=8))
+    out.append(area(f"{I}_c_r_area", dmg(90), 9.5, cone=10))
     out.append(skill(f"{I}_c_r", "r", [f"{I}_c_r_fx", f"{I}_c_r_area"], "초승 우클릭: 관통하는 큰 초승달"))
 
     # ---- sneak + left: 월선 - six spinning crescents spiral out to radius 8 (three hits as it spreads)
@@ -153,7 +169,7 @@ def crescent_phase():
 
     # ---- sneak + right (ultimate): 월하참 - a sky crescent rains crescent blades on the area ahead
     sl = Slots()
-    cx, r_area, sky = 10.0, 5.0, 9.0
+    cx, r_area, sky = 5.5, 3.5, 8.0
     tau = "floor(t/10)"
     kk = f"((1-{tau}/12)^1.4)"
     fx = eq(sl(), f"0.4+3.0*{kk}*cos(2.4*t+0.6*{tau})", f"1.2+2.0*{kk}*sin(1.7*t)", f"0.5+3.0*{kk}*sin(2.4*t+0.6*{tau})",
@@ -185,16 +201,16 @@ def crescent_phase():
     fx += crescent(sl, 38, O=(cx, sky, 0.0), d=(0.0, -1.0, 0.0), D0=0.0, speed=2.2, frames=4, Rw=3.2,
                    thick=0.9, roll=0, per=14)
     fx += eq(sl(), f"{cx}", "0.5", "0", 2, delay=42, particle="explosion_large")
-    fx += eq(sl(), f"{cx}+(1+1.0*floor(t/40))*cos(0.157*t)", "0.15", "(1+1.0*floor(t/40))*sin(0.157*t)", 40, 6,
+    fx += eq(sl(), f"{cx}+(1+0.5*floor(t/40))*cos(0.157*t)", "0.15", "(1+0.5*floor(t/40))*sin(0.157*t)", 40, 6,
              delay=42, color=pal[1])
     fx += eq(sl(), f"{cx}+3*sin(2.39996*t)", "0.5+2.0*abs(cos(1.7*t))", "3*cos(2.39996*t)", 40, delay=42,
              particle="fireworks_spark")
     fx += sound(sl(), "entity.lightning.impact", 0.7, 1.6, delay=42)
     fx += sound(sl(), "entity.generic.explode", 0.7, 1.3, delay=42)
     out.append(fx_spell(f"{I}_c_sr_fx", fx))
-    # damage: the area ahead (5 - 15 blocks) is approximated by a narrow 30-degree cone of radius 15
-    out.append(area(f"{I}_c_sr_rain", dmg(60), 15, cone=30, vradius=4))
-    out.append(area(f"{I}_c_sr_fall", dmg(150), 15, cone=30, vradius=4))
+    # damage: the area ahead (2 - 9 blocks) is approximated by a 40-degree cone of radius 9
+    out.append(area(f"{I}_c_sr_rain", dmg(60), 9, cone=40, vradius=4))
+    out.append(area(f"{I}_c_sr_fall", dmg(150), 9, cone=40, vradius=4))
     out.append(skill(f"{I}_c_sr", "sr", [f"{I}_c_sr_fx", "DELAY 20", f"{I}_c_sr_rain", "DELAY 8", f"{I}_c_sr_rain",
                                           "DELAY 8", f"{I}_c_sr_rain", "DELAY 6", f"{I}_c_sr_fall"],
                      "초승 쉬프트+우클릭 (궁극): 월하참 - 하늘의 초승달에서 초승달 칼날이 쏟아짐"))
@@ -202,6 +218,7 @@ def crescent_phase():
     # ---- double sneak: step back, then a crescent wave from where you land (about 3 back)
     sl = Slots()
     fx = eq(sl(), "-0.3*t/6", "0.2+0.3*sin(t)", "0.4*sin(2*t)", 6, 4, delay=0, color=pal[0])
+    fx += launch(sl, 3, x0=-3.0)
     fx += eq(sl(), "-0.1*t", "0.4", "0", 2, 4, delay=0, particle="crit_magic")
     fx += crescent(sl, 5, O=(-3.0, 1.3, 0.0), D0=1.0, speed=1.6, frames=6, Rw=1.6, thick=0.5, roll=-15, per=10)
     fx += sound(sl(), "entity.enderdragon.flap", 0.5, 1.6)
@@ -246,49 +263,54 @@ def half_phase():
     out = []
     pal = BLUE["half"]
     # ---- left: five half-moon cuts (centre 0.9 ahead so the diameter closes in front of the body)
+    hc = (REACH["half"] - 1.9, 1.2, 0.0)              # centre ahead so the reach is centre + 1.9
     for k, (v, a0, a1) in enumerate([(tilt(40, 1), 95, -95), (tilt(40, -1), 95, -95), (Z, 95, -95), (Y, 95, -95)], 1):
         sl = Slots()
-        fx = half_moon(sl, 0, (0.9, 1.2, 0.0), X, v, r=1.9, a0=a0, a1=a1, ticks=3, pal=pal)
-        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.2 + 0.08 * k, 2))
+        fx, front = hq_cut(sl, 0, "half", v, a0, a1, r=1.9, thick=0.5, C=hc, chord=True)
+        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.2 + 0.08 * k, 2), delay=2)
+        fx += sound(sl(), "entity.player.attack.strong", 0.5, 1.2, delay=front)
         out.append(fx_spell(f"{I}_h_l{k}_fx", fx))
-        out.append(area(f"{I}_h_l{k}_area", dmg(45), 3.5, cone=70))
+        out.append(area(f"{I}_h_l{k}_area", dmg(45), HIT["half"], cone=70))
     sl = Slots()
-    fx = half_moon(sl, 0, (0.9, 1.55, 0.0), X, Z, r=2.1, a0=-95, a1=95, ticks=3, pal=pal)
-    fx += half_moon(sl, 2, (0.9, 0.85, 0.0), X, Z, r=2.1, a0=95, a1=-95, ticks=3, pal=pal)
-    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.5)
-    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.7, delay=2)
+    fx, front = hq_cut(sl, 0, "half", Z, -95, 95, r=2.0, thick=0.5, C=(hc[0], 1.55, 0.0), chord=True)
+    more, front2 = hq_cut(sl, 4, "half", Z, 95, -95, r=2.0, thick=0.5, C=(hc[0], 0.85, 0.0), chord=True, windup=False,
+                          big=True)
+    fx += more
+    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.5, delay=2)
+    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.7, delay=4)
+    fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.3, delay=front2)
     out.append(fx_spell(f"{I}_h_l5_fx", fx))
-    out.append(area(f"{I}_h_l5_area", dmg(80), 4, cone=80))
+    out.append(area(f"{I}_h_l5_area", dmg(80), HIT["half"] + 0.4, cone=80))
     out.append(combo("h", "반월 좌클릭: 반달 베기 5연격"))
 
     # ---- right: a heavy half-circle level cut across the whole front, two layers
     sl = Slots()
-    fx = eq(sl(), "0.3-0.3*t/9", "1.35+0.4*t/9", "0.45", 3, 3, delay=0, particle="end_rod")
-    fx += half_moon(sl, 3, (0.3, 1.3, 0.0), X, Z, r=3.6, a0=100, a1=-100, ticks=4, thick=0.9, pal=pal)
-    fx += half_moon(sl, 4, (0.3, 1.0, 0.0), X, Z, r=3.0, a0=100, a1=-100, ticks=4, thick=0.6, white=False, chord=False,
+    fx, front = hq_cut(sl, 0, "half", Z, 100, -100, r=3.0, thick=0.9, C=(0.2, 1.3, 0.0), chord=True, big=True)
+    fx += half_moon(sl, 3, (0.2, 1.0, 0.0), X, Z, r=2.5, a0=100, a1=-100, ticks=4, thick=0.6, white=False, chord=False,
                     pal=pal)
-    fx += eq(sl(), "3.3", "1.3", "0", 1, delay=5, particle="sweep_attack")
-    fx += eq(sl(), "3.4+0.5*sin(3*t)", "1.3+0.6*cos(5*t)", "1.6*sin(2.3*t)", 14, delay=6, particle="crit_magic")
-    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.9, delay=3)
-    fx += sound(sl(), "entity.player.attack.strong", 0.7, 1.2, delay=5)
+    fx += eq(sl(), "2.9", "1.3", "0", 1, delay=front, particle="sweep_attack")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.9, delay=2)
+    fx += sound(sl(), "entity.player.attack.strong", 0.8, 1.2, delay=front)
     out.append(fx_spell(f"{I}_h_r_fx", fx))
-    out.append(area(f"{I}_h_r_area", dmg(90), 4.2, cone=100))
+    out.append(area(f"{I}_h_r_area", dmg(90), 3.8, cone=100))
     out.append(skill(f"{I}_h_r", "r", [f"{I}_h_r_fx", "DELAY 4", f"{I}_h_r_area"], "반월 우클릭: 반원 대베기"))
 
     # ---- sneak + left: a level full spin - the front half (where the blade passes the enemy, the lit side)
     #      white, the back half light blue (the shadow side); the dividing line runs left-right through the
     #      body, so the lit half moon sits squarely in front of the player
     sl = Slots()
-    fx = half_moon(sl, 0, (0.0, 1.2, 0.0), X, Z, r=3.0, a0=90, a1=-90, ticks=4, thick=0.7, chord=False, pal=pal)
-    fx += half_moon(sl, 4, (0.0, 1.2, 0.0), X, Z, r=3.0, a0=-90, a1=-270, ticks=4, thick=0.7, chord=False, white=False,
+    fx = windup_phase(sl, 0, "half")
+    spin, front = hq_cut(sl, 2, "half", Z, 90, -90, r=2.9, ticks=4, thick=0.7, windup=False)
+    fx += spin
+    fx += half_moon(sl, 6, (0.0, 1.2, 0.0), X, Z, r=2.9, a0=-90, a1=-270, ticks=4, thick=0.7, chord=False, white=False,
                     pal=(BLUE["crescent"][0], BLUE["crescent"][1], BLUE["half"][0]))
-    fx += eq(sl(), "0", "1.2", "-3+6*t/39", 40, delay=8, particle="end_rod")
-    fx += eq(sl(), "3.0*cos(0.5236*t)", "1.2", "3.0*sin(0.5236*t)", 12, delay=8, particle="sweep_attack", orient=False)
+    fx += eq(sl(), "0", "1.2", "-2.9+5.8*t/39", 40, delay=10, particle="end_rod")
+    fx += eq(sl(), "2.9*cos(0.5236*t)", "1.2", "2.9*sin(0.5236*t)", 12, delay=10, particle="sweep_attack", orient=False)
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.0)
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.2, delay=4)
     fx += sound(sl(), "block.note.chime", 0.6, 1.3, delay=8)
     out.append(fx_spell(f"{I}_h_sl_fx", fx))
-    out.append(area(f"{I}_h_sl_area", dmg(70), 3.8))
+    out.append(area(f"{I}_h_sl_area", dmg(70), 3.6))
     out.append(skill(f"{I}_h_sl", "sl", [f"{I}_h_sl_fx", "DELAY 3", f"{I}_h_sl_area", "DELAY 4", f"{I}_h_sl_area"],
                      "반월 쉬프트+좌클릭: 반쯤 빛나는 회전 베기"))
 
@@ -297,11 +319,15 @@ def half_phase():
     sl = Slots()
     fx = ""
     for k, (uu, vv) in enumerate([(X, tilt(40, 1)), (X, tilt(40, -1)), (X, Z), (X, Y)]):
-        fx += half_moon(sl, 3 * k, (0.0, 1.3, 0.0), uu, vv, r=2.7, a0=100, a1=-100, ticks=3, thick=0.6, pal=pal)
+        part, front = hq_cut(sl, 3 * k, "half", vv, 100, -100, r=2.7, ticks=3, thick=0.6, C=(0.0, 1.3, 0.0), u=uu,
+                             chord=True, windup=(k == 0))
+        fx += part
         fx += sound(sl(), "entity.player.attack.sweep", 0.8, round(1.0 + 0.1 * k, 2), delay=3 * k)
     fx += eq(sl(), "0.3+0.4*t/12", "1.35+1.0*t/12", "0.45", 3, 4, delay=12, particle="end_rod")
     fx += half_moon(sl, 17, (4.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=4.5, a0=40, a1=-90, ticks=4, thick=1.2,
                     chord=False, pal=pal)
+    fx += half_moon(sl, 19, (4.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=4.2, a0=40, a1=-90, ticks=4, thick=0.6,
+                    chord=False, white=False, pal=("8FC4F0", "B8DCF8", "E2F2FF"))
     fx += eq(sl(), "-0.5+9*t/59", "0.15", "0", 60, delay=21, particle="end_rod")
     fx += eq(sl(), "-0.5+9*t/59", "0.2", "0.25*sin(9*t)", 60, delay=21, color=pal[0])
     fx += eq(sl(), "1+1.5*floor(t/6)", "0.3+0.4*sin(2.1*t)", "0.8*sin(3.7*t)", 6, 6, delay=22, particle="cloud")
@@ -312,8 +338,8 @@ def half_phase():
     fx += sound(sl(), "entity.generic.explode", 0.8, 1.1, delay=21)
     fx += sound(sl(), "entity.lightning.impact", 0.6, 1.5, delay=21)
     out.append(fx_spell(f"{I}_h_sr_fx", fx))
-    out.append(area(f"{I}_h_sr_wrap", dmg(50), 3.2, cone=90))
-    out.append(area(f"{I}_h_sr_split", dmg(160), 9, cone=20, vradius=4))
+    out.append(area(f"{I}_h_sr_wrap", dmg(50), HIT["half"], cone=90))
+    out.append(area(f"{I}_h_sr_split", dmg(160), 10, cone=20, vradius=4))
     out.append(skill(f"{I}_h_sr", "sr", [f"{I}_h_sr_fx", f"{I}_h_sr_wrap", "DELAY 3", f"{I}_h_sr_wrap", "DELAY 3",
                                           f"{I}_h_sr_wrap", "DELAY 3", f"{I}_h_sr_wrap", "DELAY 12", f"{I}_h_sr_split"],
                      "반월 쉬프트+우클릭 (궁극): 반달 휘감기 -> 거대 반달 내려베기"))
@@ -344,7 +370,9 @@ def half_phase():
             particle="fireworks_spark")
     fx += eq(sl(), "1.0", "1.5+(0.3+0.3*floor(t/16))*sin(0.3927*t)", "(0.3+0.3*floor(t/16))*cos(0.3927*t)", 16, 3,
              delay=0, particle="end_rod")
-    fx += half_moon(sl, 1, (1.4, 1.1, 0.0), X, Z, r=1.4, a0=100, a1=-100, ticks=2, thick=0.45, pal=pal)
+    part, _ = hq_cut(sl, 1, "half", Z, 100, -100, r=1.6, ticks=2, thick=0.45, C=(1.1, 1.1, 0.0), chord=True,
+                     windup=False)
+    fx += part
     fx += sound(sl(), "block.anvil.land", 0.6, 1.8)
     fx += sound(sl(), "entity.player.attack.crit", 1.0, 1.1, delay=1)
     out.append(fx_spell(f"{I}_parry_fx", fx))
@@ -527,13 +555,12 @@ def new_phase():
     cuts = [(tilt(40, 1), 130, -40), (tilt(40, -1), 130, -40), (Z, 100, -100), (tilt(20, 1), -110, 100), (Y, 140, -30)]
     for k, (v, a0, a1) in enumerate(cuts, 1):
         sl = Slots()
-        fx = quick_cut(sl, 0, (0.3, 1.2, 0.0), v, a0, a1, r=2.0 if k < 5 else 2.4, thick=0.5 if k < 5 else 0.7)
-        fx += eq(sl(), "1.4+0.4*sin(3*t)", "1.2+0.5*cos(5*t)", "0.8*sin(2.3*t)", 6, delay=1, particle="crit_magic")
-        fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2))
-        if k == 5:
-            fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=1)
+        fx, front = hq_cut(sl, 0, "new", v, a0, a1, r=REACH["new"] + (0.2 if k == 5 else 0.0), thick=0.5 if k < 5 else 0.7,
+                           C=(0.0, 1.2, 0.0), big=(k == 5))
+        fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2), delay=1)
+        fx += sound(sl(), "entity.player.attack.strong" if k < 5 else "entity.player.attack.crit", 0.5, 1.6, delay=front)
         out.append(fx_spell(f"{I}_n_l{k}_fx", fx))
-        out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), 4, cone=80))
+        out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), HIT["new"], cone=80))
     out.append(combo("n", "삭 좌클릭: 빠른 베기 5연격"))
 
     # shared pieces: the afterimage left where you vanished, and the cut where you reappear
@@ -543,17 +570,20 @@ def new_phase():
     fx += sound(sl(), "entity.endermen.teleport", 0.6, 1.6)
     out.append(fx_spell(f"{I}_n_vanish", fx))
     sl = Slots()
-    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), tilt(35, 1), 130, -40, r=1.8, thick=0.55)
+    fx, _ = hq_cut(sl, 0, "new", tilt(35, 1), 130, -40, r=REACH["new"], thick=0.55, C=(0.0, 1.2, 0.0), windup=False,
+                   big=False)
     fx += afterimage(sl, 0, (0.0, 0, 0))
     fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.7)
     out.append(fx_spell(f"{I}_n_appear_a", fx))
     sl = Slots()
-    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), tilt(35, -1), 130, -40, r=1.8, thick=0.55)
+    fx, _ = hq_cut(sl, 0, "new", tilt(35, -1), 130, -40, r=REACH["new"], thick=0.55, C=(0.0, 1.2, 0.0), windup=False,
+                   big=False)
     fx += afterimage(sl, 0, (0.0, 0, 0))
     fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.9)
     out.append(fx_spell(f"{I}_n_appear_b", fx))
     sl = Slots()
-    fx = quick_cut(sl, 0, (0.2, 1.2, 0.0), Z, 110, -110, r=2.0, thick=0.7)
+    fx, _ = hq_cut(sl, 0, "new", Z, 110, -110, r=REACH["new"], thick=0.7, C=(0.0, 1.2, 0.0), windup=False,
+                   big=True)
     fx += eq(sl(), "1.2", "1.2", "0", 14, delay=1, particle="fireworks_spark")
     fx += sound(sl(), "entity.player.attack.crit", 1.0, 1.2)
     out.append(fx_spell(f"{I}_n_appear_c", fx))

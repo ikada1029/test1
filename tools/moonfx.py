@@ -326,3 +326,66 @@ def quick_cut(sl, delay, C, v, a0, a1, r=1.8, ticks=2, thick=0.45):
     """A short, fast cut around C (forward = X) in the plane (X, v)."""
     return half_moon(sl, delay, C, X, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=False, pal=BLUE["new"],
                      tip_pow=1.4)
+
+
+# ---------------------------------------------------------------- the quality standard (full-moon left click)
+PHASE_LOOK = {
+    # palette for the main band, palette for the lagging afterimage, wind-up ticks, glint/mote particles,
+    # spark particle at the hit point
+    "full": (WHITE, ("C8DCF5", "DCEAFA", "EEF6FF"), 3, "fireworks_spark", "fireworks_spark"),
+    "half": (BLUE["half"], ("8FC4F0", "B8DCF8", "E2F2FF"), 2, "fireworks_spark", "fireworks_spark"),
+    "crescent": (BLUE["crescent"], ("2A6CC8", "3F98E0", "8CC8F5"), 2, "crit_magic", "crit_magic"),
+    "new": (BLUE["new"], ("1A35A8", "2848D8", "4070E8"), 1, "crit_magic", "crit_magic"),
+}
+
+
+def windup_phase(sl, delay, phase, ticks=None, at=(0.2, 1.6, 0.5)):
+    """The blade is raised: a light runs up it and motes gather to it, in the phase's colours."""
+    pal, _, wt, mote, _ = PHASE_LOOK[phase]
+    ticks = ticks or wt
+    ax, ay, az = at
+    glint = dict(particle="end_rod") if phase in ("full", "half") else dict(color=pal[2])
+    out = eq(sl(), f"{ax}-0.2*t/{3 * ticks}", f"{ay}+1.0*t/{3 * ticks}", f"{az}", 3, ticks, delay=delay, **glint)
+    k = f"(1-floor(t/6)/{ticks})"
+    out += eq(sl(), f"{ax}+1.2*{k}*cos(2.4*t)", f"{ay}+0.7+0.8*{k}*sin(1.7*t)", f"{az}+1.2*{k}*sin(2.4*t)", 6, ticks,
+              delay=delay, particle=mote)
+    return out
+
+
+def hit_sparks(sl, delay, p, phase, n=14, big=False):
+    """Sparks and glitter bursting where the blade passes the front, with a small ring."""
+    _, _, _, _, spark = PHASE_LOOK[phase]
+    x0, y0, z0 = p
+    out = eq(sl(), f"{x0}+0.5*sin(3.1*t)", f"{y0}+0.7*sin(2.39996*t)", f"{z0}+0.7*cos(2.39996*t)", n, delay=delay,
+             particle=spark)
+    out += eq(sl(), f"{x0}+0.2*sin(5*t)", f"{y0}+(0.25+0.35*floor(t/16))*sin(0.3927*t)",
+              f"{z0}+(0.25+0.35*floor(t/16))*cos(0.3927*t)", 16, 3, delay=delay,
+              **(dict(particle="end_rod") if phase in ("full", "half") else dict(color=PHASE_LOOK[phase][0][2])))
+    if big:
+        out += eq(sl(), f"{x0}", f"{y0}", f"{z0}", 1, delay=delay, particle="explosion_normal")
+    return out
+
+
+def hq_cut(sl, delay, phase, v, a0, a1, r, ticks=None, thick=0.7, C=(0.0, 1.3, 0.0), u=X, chord=False,
+           windup=True, sparks=True, big=False, tip_pow=None, white_edge=True):
+    """One cut at the full-moon-left-click standard: wind-up -> eased, tapered main band with
+    follow-through, afterglow and glitter -> a lagging afterimage band -> sparks where the blade passes the
+    front. Returns (text, tick the blade passes the front)."""
+    pal, ghost, wt, _, _ = PHASE_LOOK[phase]
+    ticks = ticks or {"full": 5, "half": 3, "crescent": 3, "new": 2}[phase]
+    tp = tip_pow if tip_pow is not None else {"full": 0.9, "half": 0.7, "crescent": 1.5, "new": 1.4}[phase]
+    w = wt if windup else 0
+    out = windup_phase(sl, delay, phase) if windup else ""
+    out += half_moon(sl, delay + w, C, u, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=chord, pal=pal,
+                     tip_pow=tp, white=white_edge)
+    out += half_moon(sl, delay + w + max(1, ticks // 2), C, u, v, r=r - 0.25, a0=a0, a1=a1, ticks=ticks,
+                     thick=thick * 0.5, chord=False, white=False, pal=ghost, tip_pow=tp + 0.3)
+    # where the blade crosses straight ahead (angle 0 lies on u): the hit point and its tick
+    front = delay + w
+    if (a0 > 0 > a1) or (a0 < 0 < a1):
+        frac = a0 / (a0 - a1)
+        front = delay + w + round(ticks * (1 - (1 - frac) ** 0.5))     # the sweep is eased (1-(1-s)^2)
+        if sparks:
+            p = tuple(C[i] + 0.9 * r * u[i] for i in range(3))
+            out += hit_sparks(sl, front, p, phase, big=big)
+    return out, front
