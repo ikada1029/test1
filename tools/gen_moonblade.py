@@ -7,7 +7,7 @@ Each phase changes every input:
 Full moon is pure white; the less lit the phase, the more blue supports from underneath.
 
 Phases are added one at a time; a phase not built yet answers with an action-bar note.
-Built so far: crescent.
+Built so far: crescent, half, full, new.
 
 State lives in player variables (cooldowns included) so ops are bound too (ops hold
 magicspells.nocooldown, which makes real cooldowns read as expired). Variables that a click
@@ -19,8 +19,9 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from moonfx import (BLUE, K, Slots, X, Y, Z, crescent, eq, half_moon, moon_icon, phase_wash,  # noqa: E402
-                    sound, spiral_flight, tilt)
+from moonfx import (BLUE, K, WHITE, Slots, X, Y, Z, afterimage, crescent, eq, ground_impact,  # noqa: E402
+                    half_moon, moon_disc, moon_icon, phase_wash, quick_cut, sound, spiral_flight, streak, tilt,
+                    windup)
 
 I = "moonblade"
 ITEM_TYPE = "276"                                  # diamond sword
@@ -30,7 +31,7 @@ PHASE_KO = {"crescent": "초승", "half": "반월", "full": "만월", "new": "�
 PHASE_TAG = {"crescent": "c", "half": "h", "full": "f", "new": "n"}
 PHASE_BAR = {"crescent": "&9&l☾ &b&l초승 &7- 참격", "half": "&b&l◐ &f&l반월 &7- 베기",
              "full": "&f&l○ &f&l만월 &7- 대검", "new": "&1&l● &9&l삭 &7- 기동"}
-BUILT = {"crescent"}
+BUILT = {"crescent", "half", "full", "new"}
 GAP = 0.25                                         # minimum seconds between combo hits (non-op)
 TICK = 5                                           # the bookkeeping passive runs every 5 ticks
 IDLE = 6                                           # combo resets after 6 * 5 ticks = 1.5 s idle
@@ -219,6 +220,407 @@ def crescent_phase():
     return out
 
 
+def leap(name, fwd, up, rot=0, land=None):
+    lines = f"    land-spell: {land}\n" if land else ""
+    return spell(name, f"""    spell-class: ".instant.LeapSpell"
+    helper-spell: true
+    rotation: {rot}
+    forward-velocity: {fwd}
+    upward-velocity: {up}
+    cancel-damage: true
+{lines}    str-cast-self: \"\"""")
+
+
+def potion(name, typ, strength, ticks):
+    return spell(name, f"""    spell-class: ".targeted.PotionEffectSpell"
+    helper-spell: true
+    type: "{typ}"
+    strength: {strength}
+    duration: {ticks}
+    targeted: false
+    str-cast-self: \"\"""")
+
+
+# ============================================================================================ half
+def half_phase():
+    out = []
+    pal = BLUE["half"]
+    # ---- left: five half-moon cuts (centre 0.9 ahead so the diameter closes in front of the body)
+    for k, (v, a0, a1) in enumerate([(tilt(40, 1), 95, -95), (tilt(40, -1), 95, -95), (Z, 95, -95), (Y, 95, -95)], 1):
+        sl = Slots()
+        fx = half_moon(sl, 0, (0.9, 1.2, 0.0), X, v, r=1.9, a0=a0, a1=a1, ticks=3, pal=pal)
+        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.2 + 0.08 * k, 2))
+        out.append(fx_spell(f"{I}_h_l{k}_fx", fx))
+        out.append(area(f"{I}_h_l{k}_area", dmg(45), 3.5, cone=70))
+    sl = Slots()
+    fx = half_moon(sl, 0, (0.9, 1.55, 0.0), X, Z, r=2.1, a0=-95, a1=95, ticks=3, pal=pal)
+    fx += half_moon(sl, 2, (0.9, 0.85, 0.0), X, Z, r=2.1, a0=95, a1=-95, ticks=3, pal=pal)
+    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.5)
+    fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.7, delay=2)
+    out.append(fx_spell(f"{I}_h_l5_fx", fx))
+    out.append(area(f"{I}_h_l5_area", dmg(80), 4, cone=80))
+    out.append(combo("h", "반월 좌클릭: 반달 베기 5연격"))
+
+    # ---- right: a heavy half-circle level cut across the whole front, two layers
+    sl = Slots()
+    fx = eq(sl(), "0.3-0.3*t/9", "1.35+0.4*t/9", "0.45", 3, 3, delay=0, particle="end_rod")
+    fx += half_moon(sl, 3, (0.3, 1.3, 0.0), X, Z, r=3.6, a0=100, a1=-100, ticks=4, thick=0.9, pal=pal)
+    fx += half_moon(sl, 4, (0.3, 1.0, 0.0), X, Z, r=3.0, a0=100, a1=-100, ticks=4, thick=0.6, white=False, chord=False,
+                    pal=pal)
+    fx += eq(sl(), "3.3", "1.3", "0", 1, delay=5, particle="sweep_attack")
+    fx += eq(sl(), "3.4+0.5*sin(3*t)", "1.3+0.6*cos(5*t)", "1.6*sin(2.3*t)", 14, delay=6, particle="crit_magic")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.9, delay=3)
+    fx += sound(sl(), "entity.player.attack.strong", 0.7, 1.2, delay=5)
+    out.append(fx_spell(f"{I}_h_r_fx", fx))
+    out.append(area(f"{I}_h_r_area", dmg(90), 4.2, cone=100))
+    out.append(skill(f"{I}_h_r", "r", [f"{I}_h_r_fx", "DELAY 4", f"{I}_h_r_area"], "반월 우클릭: 반원 대베기"))
+
+    # ---- sneak + left: a tilted full spin - upper half white, lower half light blue (a half-lit moon)
+    sl = Slots()
+    vt = tilt(25, 1)
+    fx = half_moon(sl, 0, (0.0, 1.2, 0.0), X, vt, r=3.0, a0=0, a1=180, ticks=4, thick=0.7, chord=False, pal=pal)
+    fx += half_moon(sl, 4, (0.0, 1.2, 0.0), X, vt, r=3.0, a0=180, a1=360, ticks=4, thick=0.7, chord=False, white=False,
+                    pal=(BLUE["crescent"][0], BLUE["crescent"][1], BLUE["half"][0]))
+    fx += eq(sl(), "-3+6*t/39", "1.2", "0", 40, delay=8, particle="end_rod")
+    fx += eq(sl(), "3.0*cos(0.5236*t)", "1.2+3.0*sin(0.5236*t)*0.42", "3.0*sin(0.5236*t)*0.9", 12, delay=8,
+             particle="sweep_attack")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.0)
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.2, delay=4)
+    fx += sound(sl(), "block.note.chime", 0.6, 1.3, delay=8)
+    out.append(fx_spell(f"{I}_h_sl_fx", fx))
+    out.append(area(f"{I}_h_sl_area", dmg(70), 3.8))
+    out.append(skill(f"{I}_h_sl", "sl", [f"{I}_h_sl_fx", "DELAY 3", f"{I}_h_sl_area", "DELAY 4", f"{I}_h_sl_area"],
+                     "반월 쉬프트+좌클릭: 반쯤 빛나는 회전 베기"))
+
+    # ---- sneak + right (ultimate): four half moons cut the front, then a giant half-moon down-cut
+    #      from overhead whose diameter splits the ground forward
+    sl = Slots()
+    fx = ""
+    for k, (uu, vv) in enumerate([(X, tilt(40, 1)), (X, tilt(40, -1)), (X, Z), (X, Y)]):
+        fx += half_moon(sl, 3 * k, (0.0, 1.3, 0.0), uu, vv, r=2.7, a0=100, a1=-100, ticks=3, thick=0.6, pal=pal)
+        fx += sound(sl(), "entity.player.attack.sweep", 0.8, round(1.0 + 0.1 * k, 2), delay=3 * k)
+    fx += eq(sl(), "0.3+0.4*t/12", "1.35+1.0*t/12", "0.45", 3, 4, delay=12, particle="end_rod")
+    fx += half_moon(sl, 17, (4.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=4.5, a0=40, a1=-90, ticks=4, thick=1.2,
+                    chord=False, pal=pal)
+    fx += eq(sl(), "-0.5+9*t/59", "0.15", "0", 60, delay=21, particle="end_rod")
+    fx += eq(sl(), "-0.5+9*t/59", "0.2", "0.25*sin(9*t)", 60, delay=21, color=pal[0])
+    fx += eq(sl(), "1+1.5*floor(t/6)", "0.3+0.4*sin(2.1*t)", "0.8*sin(3.7*t)", 6, 6, delay=22, particle="cloud")
+    fx += eq(sl(), "1+1.5*floor(t/1)", "0.4", "0", 1, 6, delay=22, particle="explosion_normal")
+    fx += eq(sl(), "4+3*sin(2.39996*t)", "0.5+2.5*abs(cos(1.7*t))", "3*cos(2.39996*t)", 40, delay=23,
+             particle="fireworks_spark")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.6, delay=17)
+    fx += sound(sl(), "entity.generic.explode", 0.8, 1.1, delay=21)
+    fx += sound(sl(), "entity.lightning.impact", 0.6, 1.5, delay=21)
+    out.append(fx_spell(f"{I}_h_sr_fx", fx))
+    out.append(area(f"{I}_h_sr_wrap", dmg(50), 3.2, cone=90))
+    out.append(area(f"{I}_h_sr_split", dmg(160), 9, cone=20, vradius=4))
+    out.append(skill(f"{I}_h_sr", "sr", [f"{I}_h_sr_fx", f"{I}_h_sr_wrap", "DELAY 3", f"{I}_h_sr_wrap", "DELAY 3",
+                                          f"{I}_h_sr_wrap", "DELAY 3", f"{I}_h_sr_wrap", "DELAY 12", f"{I}_h_sr_split"],
+                     "반월 쉬프트+우클릭 (궁극): 반달 휘감기 -> 거대 반달 내려베기"))
+
+    # ---- double sneak: parry - a standing half-moon guard for 0.8 s; a melee or projectile hit in that
+    #      window is cancelled and answered with a counter cut at the attacker (passive below)
+    sl = Slots()
+    fx = ""
+    for k in range(4):
+        fx += half_moon(sl, 4 * k, (0.9, 1.0, 0.0), Y, Z, r=1.1, a0=-90, a1=90, ticks=1, thick=0.25, chord=True,
+                        chord_delay=4 * k, pal=pal)
+    fx += sound(sl(), "item.armor.equip_iron", 0.8, 1.2)
+    out.append(fx_spell(f"{I}_h_ss_fx", fx))
+    out.append(spell(f"{I}_parry_on", f"""    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - {I}_parry =1
+    str-cast-self: \"\""""))
+    out.append(spell(f"{I}_parry_off", f"""    spell-class: ".instant.DummySpell"
+    helper-spell: true
+    variable-mods-cast:
+        - {I}_parry =0
+    str-cast-self: \"\""""))
+    out.append(skill(f"{I}_h_ss", "ss", [f"{I}_h_ss_fx", f"{I}_parry_on", "DELAY 16", f"{I}_parry_off"],
+                     "반월 쉬프트 두 번: 받아치기 자세 (0.8초)"))
+    sl = Slots()
+    fx = eq(sl(), "1.0+0.15*sin(3*t)", "1.5+0.6*sin(2.39996*t)", "0.6*cos(2.39996*t)", 24, delay=0,
+            particle="fireworks_spark")
+    fx += eq(sl(), "1.0", "1.5+(0.3+0.3*floor(t/16))*sin(0.3927*t)", "(0.3+0.3*floor(t/16))*cos(0.3927*t)", 16, 3,
+             delay=0, particle="end_rod")
+    fx += half_moon(sl, 1, (1.4, 1.1, 0.0), X, Z, r=1.4, a0=100, a1=-100, ticks=2, thick=0.45, pal=pal)
+    fx += sound(sl(), "block.anvil.land", 0.6, 1.8)
+    fx += sound(sl(), "entity.player.attack.crit", 1.0, 1.1, delay=1)
+    out.append(fx_spell(f"{I}_parry_fx", fx))
+    out.append(spell(f"{I}_parry_counter", f"""    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    damage: 120
+    target-players: true
+    str-cast-self: \"\""""))
+    out.append(spell(f"{I}_parry", f"""    spell-class: ".PassiveSpell"
+    always-granted: true
+    triggers:
+        - takedamage entity_attack,projectile
+    cancel-default-action: true
+    modifiers:
+        - holdingprecise {I} required
+        - variableequals {I}_parry:1 required
+    spells:
+        - {I}_parry_fx
+        - {I}_parry_counter
+        - {I}_parry_off
+    str-modifier-failed: \"\"""", "받아치기 성공: 자세 중 근접/투사체 피해를 무효화하고 공격자에게 반격 (원인을 지정해야 공격자를 알 수 있음)"))
+    return out
+
+
+# ============================================================================================ full
+def full_phase():
+    out = []
+    blows = [(Y, 150, -40, 3.2, True), (Z, 110, -110, 3.4, False), (tilt(40, 1), 150, -40, 3.3, False),
+             (Z, -110, 110, 3.4, False), (Y, 160, -45, 3.6, True)]
+    for k, (v, a0, a1, r, slam) in enumerate(blows, 1):
+        sl = Slots()
+        fx = windup(sl, 0, ticks=3)
+        fx += half_moon(sl, 3, (0.0, 1.35, 0.0), X, v, r=r, a0=a0, a1=a1, ticks=5, thick=1.0 if k < 5 else 1.3,
+                        chord=False, pal=WHITE, tip_pow=0.9)
+        fx += half_moon(sl, 5, (0.0, 1.35, 0.0), X, v, r=r - 0.3, a0=a0, a1=a1, ticks=5, thick=0.5, chord=False,
+                        white=False, pal=("C8DCF5", "DCEAFA", "EEF6FF"), tip_pow=1.2)
+        fx += sound(sl(), "entity.player.attack.sweep", 1.0, round(0.6 + 0.05 * k, 2), delay=3)
+        if slam:
+            fx += ground_impact(sl, 8, c=(r - 0.4, 0, 0), R=3.0 if k < 5 else 5.0, big=(k == 5))
+            fx += sound(sl(), "entity.generic.explode", 0.5 if k < 5 else 0.9, 0.7, delay=8)
+            if k == 5:
+                fx += moon_disc(sl, 9, (3.2, 0.12, 0.0), X, Z, 2.6, N=120)
+        else:
+            fx += sound(sl(), "entity.player.attack.strong", 0.7, 0.8, delay=6)
+        out.append(fx_spell(f"{I}_f_l{k}_fx", fx))
+        out.append(area(f"{I}_f_l{k}_area", dmg(60 if k < 5 else 110), 4 if k < 5 else 5.5, cone=90 if k < 5 else None))
+    out.append(combo("f", "만월 좌클릭: 대검 5연격").replace(f"cooldown: {GAP}", "cooldown: 0.5"))
+
+    # ---- right: a charged full turn, a full-moon ring on the ground, enemies pushed out
+    sl = Slots()
+    fx = windup(sl, 0, ticks=10)
+    for k in range(3):
+        fx += sound(sl(), "block.note.bass", 0.6, round(0.6 + 0.15 * k, 2), delay=3 * k)
+    fx += half_moon(sl, 10, (0.0, 1.2, 0.0), X, Z, r=3.6, a0=180, a1=-180, ticks=6, thick=1.2, chord=False, pal=WHITE,
+                    tip_pow=0.6)
+    fx += moon_disc(sl, 16, (0.0, 0.1, 0.0), X, Z, 4.2, N=140, glow=False)
+    fx += ground_impact(sl, 16, c=(0.0, 0, 0.0), R=5.0)
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.6, delay=10)
+    fx += sound(sl(), "entity.player.attack.knockback", 1.0, 0.8, delay=16)
+    out.append(fx_spell(f"{I}_f_r_fx", fx))
+    out.append(area(f"{I}_f_r_area", dmg(100), 4.5))
+    out.append(spell(f"{I}_f_r_push", """    spell-class: ".instant.ForcepushSpell"
+    helper-spell: true
+    range: 5
+    pushback-force: 25
+    additional-vertical-force: 8
+    str-cast-self: \"\""""))
+    out.append(skill(f"{I}_f_r", "r", [f"{I}_f_r_fx", "DELAY 14", f"{I}_f_r_area", f"{I}_f_r_push"],
+                     "만월 우클릭: 기를 모아 회전 베기 + 밀쳐내기"))
+
+    # ---- sneak + left: leap, then the landing (land-spell) stamps a full-moon crater
+    sl = Slots()
+    fx = windup(sl, 0, ticks=3)
+    fx += eq(sl(), "0.2+0.3*sin(2*t)", "0.2+0.1*t", "0.3*cos(2*t)", 4, 4, delay=1, particle="end_rod", orient=False)
+    fx += sound(sl(), "entity.enderdragon.flap", 0.6, 1.2, delay=1)
+    out.append(fx_spell(f"{I}_f_sl_fx", fx))
+    sl = Slots()
+    fx = half_moon(sl, 0, (0.4, 1.6, 0.0), (0.0, -1.0, 0.0), X, r=2.0, a0=-80, a1=70, ticks=2, thick=1.0, chord=False,
+                   pal=WHITE)
+    fx += moon_disc(sl, 2, (0.8, 0.12, 0.0), X, Z, 3.4, N=160)
+    fx += ground_impact(sl, 2, c=(0.8, 0, 0.0), R=5.5, big=True)
+    fx += sound(sl(), "entity.generic.explode", 1.0, 0.7, delay=2)
+    fx += sound(sl(), "block.anvil.land", 0.6, 0.5, delay=2)
+    out.append(fx_spell(f"{I}_f_sl_land_fx", fx))
+    out.append(area(f"{I}_f_sl_land_area", dmg(120), 5.5))
+    out.append(spell(f"{I}_f_sl_land", f"""    spell-class: ".MultiSpell"
+    helper-spell: true
+    spells:
+        - {I}_f_sl_land_fx
+        - DELAY 2
+        - {I}_f_sl_land_area
+    str-cast-self: \"\""""))
+    out.append(leap(f"{I}_f_sl_leap", 12, 8, land=f"{I}_f_sl_land"))
+    out.append(skill(f"{I}_f_sl", "sl", [f"{I}_f_sl_fx", "DELAY 2", f"{I}_f_sl_leap"],
+                     "만월 쉬프트+좌클릭: 도약 후 내려찍기 (착지점에 보름달 충격파)"))
+
+    # ---- sneak + right (ultimate): 낙월 - a full moon rises over the field ahead and falls with the cut
+    sl = Slots()
+    M = (8.0, 9.0, 0.0)
+    fx = windup(sl, 0, ticks=12)
+    for k in range(4):
+        fx += sound(sl(), "block.note.harp", 0.6, round(0.5 + 0.15 * k, 2), delay=4 * k)
+    for k in range(3):
+        fx += moon_disc(sl, 6 + 4 * k, M, Y, Z, 2.4 + 0.6 * k, N=120 + 30 * k)
+    fx += sound(sl(), "block.end_portal.spawn", 0.5, 1.4, delay=6)
+    fx += half_moon(sl, 18, (3.5, 0.2, 0.0), Y, (-1.0, 0.0, 0.0), r=5.5, a0=45, a1=-90, ticks=4, thick=1.5,
+                    chord=False, pal=WHITE)
+    mr = 48
+    fx += eq(sl(), "8.0", f"(9.0-8.8*(floor(t/{mr})/9)^1.6)+3.6*sin(6.2832*t/{mr})", f"3.6*cos(6.2832*t/{mr})", 2 * mr, 5,
+             delay=20, particle="end_rod")
+    fx += eq(sl(), "8.0", "(9.0-8.8*(floor(t/12)/9)^1.6)+3.8*sin(0.5236*t)+0.6", "3.8*cos(0.5236*t)", 24, 5,
+             delay=20, particle="fireworks_spark")
+    fx += moon_disc(sl, 25, (8.0, 0.12, 0.0), X, Z, 5.0, N=220, ticks=3)
+    fx += ground_impact(sl, 25, c=(8.0, 0, 0.0), R=9.0, frames=7, big=True)
+    fx += eq(sl(), "8+5*sin(2.39996*t)", "0.5+4*abs(cos(1.7*t))", "5*cos(2.39996*t)", 60, delay=26,
+             particle="fireworks_spark")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.5, delay=18)
+    fx += sound(sl(), "entity.generic.explode", 1.0, 0.6, delay=25)
+    fx += sound(sl(), "entity.lightning.thunder", 0.6, 1.2, delay=25)
+    out.append(fx_spell(f"{I}_f_sr_fx", fx))
+    out.append(area(f"{I}_f_sr_area", dmg(220), 13, cone=35, vradius=5))
+    out.append(skill(f"{I}_f_sr", "sr", [f"{I}_f_sr_fx", "DELAY 25", f"{I}_f_sr_area"],
+                     "만월 쉬프트+우클릭 (궁극): 낙월 - 떠오른 보름달이 베기와 함께 떨어짐"))
+
+    # ---- double sneak: defence buff (resistance II, 8 s) - a full-moon halo behind the head
+    sl = Slots()
+    fx = moon_disc(sl, 0, (-0.6, 2.3, 0.0), Y, Z, 0.9, N=70)
+    fx += eq(sl(), "1.6*cos(2.4*t)", "0.2+0.25*floor(t/8)", "1.6*sin(2.4*t)", 8, 8, delay=0, particle="end_rod",
+             orient=False)
+    fx += sound(sl(), "item.armor.equip_diamond", 1.0, 0.8)
+    fx += sound(sl(), "block.note.chime", 0.7, 0.9, delay=3)
+    for k in range(7):
+        m = 40
+        rr = f"(0.95+0.12*sin(3.1416*floor(t/{m})/5))"
+        fx += eq(sl(), "-0.6", f"2.3+{rr}*sin(6.2832*t/{m})", f"{rr}*cos(6.2832*t/{m})", m, 6, period=2,
+                 delay=20 + 20 * k, particle="fireworks_spark")
+        fx += eq(sl(), "1.2*sin(2.39996*t)", "2.6-0.3*floor(t/6)", "1.2*cos(2.39996*t)", 6, 6, period=3,
+                 delay=20 + 20 * k, particle="fireworks_spark", orient=False)
+    out.append(fx_spell(f"{I}_f_ss_fx", fx))
+    out.append(potion(f"{I}_f_ss_resist", 11, 1, 160))
+    out.append(skill(f"{I}_f_ss", "ss", [f"{I}_f_ss_fx", f"{I}_f_ss_resist"], "만월 쉬프트 두 번: 보름달 후광 (저항 II, 8초)"))
+    return out
+
+
+# ============================================================================================= new
+def new_phase():
+    out = []
+    pal = BLUE["new"]
+    cuts = [(tilt(40, 1), 130, -40), (tilt(40, -1), 130, -40), (Z, 100, -100), (tilt(20, 1), -110, 100), (Y, 140, -30)]
+    for k, (v, a0, a1) in enumerate(cuts, 1):
+        sl = Slots()
+        fx = afterimage(sl, 0, (0.0, 0, 0))
+        fx += streak(sl, (0.0, 0, 0), (0.8, 0, 0), 0, ticks=1, n=10, white=False)
+        fx += quick_cut(sl, 1, (0.8, 1.2, 0.0), v, a0, a1, r=2.0 if k < 5 else 2.4, thick=0.5 if k < 5 else 0.7)
+        fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2), delay=1)
+        if k == 5:
+            fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=2)
+        out.append(fx_spell(f"{I}_n_l{k}_fx", fx))
+        out.append(leap(f"{I}_n_l{k}_glide", 4, 1))
+        out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), 3.5, cone=80))
+    out.append(combo("n", "삭 좌클릭: 미끄러지며 베기 5연격"))
+    # each hit also glides forward a little: splice the glide in before the effect
+    text = out[-1]
+    for k in range(1, 6):
+        text = text.replace(f"        - {I}_n_l{k}_fx\n", f"        - {I}_n_l{k}_glide\n        - {I}_n_l{k}_fx\n")
+    out[-1] = text
+
+    # ---- right: dash through 6 blocks; a beat later the cuts flash along the path
+    sl = Slots()
+    fx = afterimage(sl, 0, (0.0, 0, 0))
+    fx += streak(sl, (0.0, 0, 0), (6.0, 0, 0), 1, ticks=3)
+    for k in range(4):
+        cx = 1.2 + 1.3 * k
+        fx += half_moon(sl, 9 + k, (cx, 1.1, 0.0), Y, Z, r=1.0, a0=(130 if k % 2 else -130), a1=(-50 if k % 2 else 50),
+                        ticks=1, thick=0.35, chord=False, pal=pal, tip_pow=1.4)
+    fx += sound(sl(), "entity.enderdragon.flap", 0.6, 1.8, delay=1)
+    fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.6, delay=9)
+    fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.3, delay=11)
+    out.append(fx_spell(f"{I}_n_r_fx", fx))
+    out.append(leap(f"{I}_n_r_dash", 22, 2))
+    out.append(area(f"{I}_n_r_area", dmg(90), 7, cone=25))
+    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_r_fx", f"{I}_n_r_dash", "DELAY 9", f"{I}_n_r_area"],
+                     "삭 우클릭: 돌진 관통 (한 박자 뒤 지나간 자리가 베임)"))
+
+    # ---- sneak + left: three zigzag dashes, a cut at each turn
+    sl = Slots()
+    nodes = [(0.0, 0, 0.0), (2.4, 0, 1.8), (4.6, 0, -1.8), (7.0, 0, 0.6)]
+    fx = afterimage(sl, 0, nodes[0])
+    for k in range(3):
+        a, b = nodes[k], nodes[k + 1]
+        t0 = 1 + 4 * k
+        fx += streak(sl, a, b, t0, ticks=2, n=18)
+        fx += afterimage(sl, t0 + 2, b)
+        fx += quick_cut(sl, t0 + 2, (b[0], 1.2, b[2]), tilt(35, 1 if k % 2 == 0 else -1), 130, -40, r=1.6)
+        fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.5 + 0.1 * k, 2), delay=t0 + 2)
+    fx += sound(sl(), "entity.enderdragon.flap", 0.5, 2.0, delay=1)
+    out.append(fx_spell(f"{I}_n_sl_fx", fx))
+    out.append(leap(f"{I}_n_sl_d1", 9, 1, rot=37))
+    out.append(leap(f"{I}_n_sl_d2", 11, 1, rot=-62))
+    out.append(leap(f"{I}_n_sl_d3", 9, 1, rot=55))
+    out.append(area(f"{I}_n_sl_area", dmg(55), 2.8))
+    out.append(skill(f"{I}_n_sl", "sl", [f"{I}_n_sl_fx", f"{I}_n_sl_d1", "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d2",
+                                          "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d3", "DELAY 4", f"{I}_n_sl_area"],
+                     "삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (꺾이는 지점마다 베기)"))
+
+    # ---- sneak + right (ultimate): 삭야 - darkness falls, the blade crosses the ring sixteen times in
+    #      two overlapping stars (one tick each), hits land all the while, then every path flashes white
+    sl = Slots()
+    R = 6.0
+    fx = eq(sl(), f"{R}*sqrt((t+0.5)/40)*cos(2.39996*t)", "0.3+0.6*sin(1.3*t)", f"{R}*sqrt((t+0.5)/40)*sin(2.39996*t)",
+            40, 2, period=3, delay=0, particle="smoke_large", orient=False)
+    fx += eq(sl(), f"{R}*cos(6.2832*t/72)", "0.12", f"{R}*sin(6.2832*t/72)", 72, delay=0, color=pal[0], orient=False)
+    fx += sound(sl(), "entity.wither.ambient", 0.3, 1.6)
+    paths = []
+    for rot in (0, 22.5):                              # two 8-point stars, the second turned 22.5 degrees
+        pts = [(R * math.cos(math.radians(rot + 135 * k)), 0.0, R * math.sin(math.radians(rot + 135 * k)))
+               for k in range(9)]
+        paths += [(pts[k], pts[k + 1]) for k in range(8)]
+    for k, (a, b) in enumerate(paths):
+        t0 = 5 + k
+        fx += streak(sl, a, b, t0, ticks=1, n=22, white=False)
+        if k % 3 == 0:
+            fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.4 + 0.03 * k, 2), delay=t0)
+    tf = 5 + len(paths) + 4
+    for a, b in paths:
+        fx += eq(sl(), f"{round(a[0], 2)}+{round(b[0] - a[0], 2)}*t/19", "1.0", f"{round(a[2], 2)}+{round(b[2] - a[2], 2)}*t/19",
+                 20, delay=tf, particle="end_rod", orient=False)
+    fx += eq(sl(), f"{R * 0.8}*sin(2.39996*t)", "0.6+1.5*abs(cos(1.7*t))", f"{R * 0.8}*cos(2.39996*t)", 50, delay=tf + 1,
+             particle="fireworks_spark", orient=False)
+    fx += eq(sl(), f"{R * 0.7}*sqrt((t+0.5)/12)*cos(2.39996*t)", "0.6", f"{R * 0.7}*sqrt((t+0.5)/12)*sin(2.39996*t)", 12,
+             delay=tf + 2, particle="explosion_normal", orient=False)
+    fx += sound(sl(), "entity.player.attack.crit", 1.0, 0.8, delay=tf)
+    fx += sound(sl(), "entity.generic.explode", 0.8, 1.3, delay=tf + 2)
+    out.append(fx_spell(f"{I}_n_sr_fx", fx))
+    out.append(potion(f"{I}_n_sr_vanish", 14, 0, 30))
+    out.append(area(f"{I}_n_sr_cut", dmg(30), R))
+    out.append(area(f"{I}_n_sr_flash", dmg(150), R))
+    steps = [f"{I}_n_sr_fx", f"{I}_n_sr_vanish", "DELAY 5"]
+    for k in range(8):                                 # a hit every two ticks while the stars are drawn
+        steps += [f"{I}_n_sr_cut", "DELAY 2"]
+    steps += ["DELAY 4", f"{I}_n_sr_flash"]
+    out.append(skill(f"{I}_n_sr", "sr", steps, "삭 쉬프트+우클릭 (궁극): 삭야 - 어둠 속에서 16번 가로지른 뒤 한꺼번에 번쩍임"))
+
+    # ---- double sneak: dodge back, then strike the entity you aim at (up to 12 blocks)
+    sl = Slots()
+    fx = afterimage(sl, 0, (0.0, 0, 0))
+    fx += streak(sl, (0.0, 0, 0), (-3.0, 0, 0), 0, ticks=2, n=14, white=False)
+    fx += sound(sl(), "entity.enderdragon.flap", 0.6, 1.9)
+    out.append(fx_spell(f"{I}_n_ss_fx", fx))
+    out.append(leap(f"{I}_n_ss_dodge", 9, 3, rot=180))
+    out.append(potion(f"{I}_n_ss_guard", 11, 2, 10))
+    hit = Slots()
+    hfx = ""
+    for k in range(6):                                 # short blades crossing at the target from all sides
+        ang = math.radians(30 * k)
+        u = (math.cos(ang), 0.0, math.sin(ang))
+        hfx += half_moon(hit, k, (0.0, 1.0, 0.0), u, Y, r=1.1, a0=110, a1=-110, ticks=1, thick=0.35, chord=False,
+                         pal=pal, tip_pow=1.4).replace("position: caster", "position: target").replace(
+                             "orient: true\n                orientPitch: false", "orient: false")
+    hfx += eq(hit(), "0", "1.0", "0", 12, delay=6, particle="fireworks_spark", orient=False).replace("position: caster", "position: target")
+    hfx += sound(hit(), "entity.player.attack.crit", 1.0, 1.2, delay=6)
+    out.append(spell(f"{I}_n_ss_strike", f"""    spell-class: ".targeted.PainSpell"
+    helper-spell: true
+    range: 12
+    damage: 100
+    target-players: true
+    str-no-target: ""
+    str-cast-self: ""
+    effects:
+{hfx}"""))
+    out.append(skill(f"{I}_n_ss", "ss", [f"{I}_n_ss_fx", f"{I}_n_ss_dodge", f"{I}_n_ss_guard", "DELAY 5",
+                                          f"{I}_n_ss_strike(mode=full)"],
+                     "삭 쉬프트 두 번: 뒤로 회피한 뒤 조준한 대상(12칸) 타격"))
+    return out
+
+
 # ============================================================================================ shared
 def combo(tag, title):
     """Five-hit basic combo for one phase: dispatcher (descending checks) + per-hit spells. The
@@ -317,6 +719,12 @@ variables:
         max: {IDLE}
         permanent: false
     {I}_armed:                          # 쉬프트 두 번 대기 중이면 1
+        type: player
+        default: 0
+        min: 0
+        max: 1
+        permanent: false
+    {I}_parry:                          # 반월 받아치기 자세 중이면 1
         type: player
         default: 0
         min: 0
@@ -531,6 +939,14 @@ variables:
 
 """)
     out += crescent_phase()
+    for title, fn in (("반월 - 베기", half_phase), ("만월 - 대검", full_phase), ("삭 - 기동", new_phase)):
+        out.append(f"""
+# ===============================================================
+# {title}
+# ===============================================================
+
+""")
+        out += fn()
 
     out.append("""
 # ===============================================================

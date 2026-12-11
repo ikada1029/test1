@@ -240,3 +240,89 @@ def half_moon(sl, delay, C, u, v, r=2.0, a0=90, a1=-90, ticks=3, thick=0.5, chor
             out += eq(sl(), *[f"{round(e1[i], 3)}+{round(e0[i] - e1[i], 3)}*t/{k - 1}" for i in range(3)],
                       k // 2 if smooth else k, 2 if smooth else 1, delay=cd, **kw)
     return out
+
+
+# ---------------------------------------------------------------- full moon (greatsword)
+
+def windup(sl, delay, ticks=5, at=(0.2, 1.6, 0.5)):
+    """The greatsword is raised: light runs up the blade and white motes gather to it."""
+    ax, ay, az = at
+    out = eq(sl(), f"{ax}-0.2*t/14", f"{ay}+1.2*t/14", f"{az}", 3, ticks, delay=delay, particle="end_rod")
+    k = f"(1-floor(t/6)/{ticks})"
+    out += eq(sl(), f"{ax}+1.4*{k}*cos(2.4*t)", f"{ay}+0.8+0.9*{k}*sin(1.7*t)", f"{az}+1.4*{k}*sin(2.4*t)", 6, ticks,
+              delay=delay, particle="fireworks_spark")
+    return out
+
+def ground_impact(sl, delay, c=(2.4, 0.0, 0.0), R=3.0, frames=5, big=False):
+    """The ground shakes: a white ring racing out and slowing (two steps per tick), dust puffs
+    rolling out behind it, sparks thrown up, and a flash at the centre."""
+    cx, _, cz = c
+    n = 40
+    steps = frames * 2
+    k = f"(floor(t/{n})/{steps - 1})"
+    rr = f"(0.6+{round(R - 0.6, 3)}*(1-(1-{k})^2))"
+    out = eq(sl(), f"{cx}+{rr}*cos(0.1571*t)", "0.12", f"{cz}+{rr}*sin(0.1571*t)", 2 * n, frames, delay=delay,
+             particle="end_rod")
+    m = 10
+    k2 = f"(floor(t/{m})/{frames - 1})"
+    rr2 = f"(0.5+{round(R - 0.8, 3)}*(1-(1-{k2})^2))"
+    out += eq(sl(), f"{cx}+{rr2}*cos(0.6283*t+0.3*floor(t/{m}))", "0.3", f"{cz}+{rr2}*sin(0.6283*t+0.3*floor(t/{m}))",
+              m, frames, delay=delay + 1, particle="cloud")
+    out += eq(sl(), f"{cx}+0.9*sin(2.39996*t)", "0.4+1.2*abs(sin(1.7*t))", f"{cz}+0.9*cos(2.39996*t)", 16,
+              delay=delay, particle="fireworks_spark")
+    out += eq(sl(), f"{cx}", "0.3", f"{cz}", 2 if big else 1, delay=delay,
+              particle="explosion_large" if big else "explosion_normal")
+    return out
+
+def moon_disc(sl, delay, C, u, v, R, N=150, rim=True, glow=True, ticks=4):
+    """A filled full-moon disc around C in the plane (u, v): Fibonacci-spread white points, a few
+    faint grey-blue 'maria' patches, a bright rim."""
+    u, v = _n(u), _n(v)
+    rr = f"({R}*sqrt((t+0.5)/{N}))"
+    a = "(2.39996*t)"
+    pts = [f"{round(C[i], 3)}+{rr}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
+    N = N // ticks * ticks
+    out = eq(sl(), *pts, N // ticks, ticks, delay=delay, particle="end_rod")      # blooms outward
+    delay = delay + ticks - 1
+    # maria: three soft patches
+    for k, (du, dv, s) in enumerate(((0.25, 0.2, 0.28), (-0.2, 0.3, 0.22), (0.05, -0.3, 0.3))):
+        cc = [C[i] + R * (du * u[i] + dv * v[i]) for i in range(3)]
+        r2 = f"({R * s}*sqrt((t+0.5)/14))"
+        p2 = [f"{round(cc[i], 3)}+{r2}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
+        out += eq(sl(), *p2, 14, delay=delay, color="B8C8E0")
+    if rim:
+        m = max(24, int(2 * math.pi * R / 0.15))
+        m = m // 2 * 2
+        rp = [f"{round(C[i], 3)}+{R * 1.04}*({round(u[i], 4)}*cos(6.2832*t/{m})+{round(v[i], 4)}*sin(6.2832*t/{m}))" for i in range(3)]
+        out += eq(sl(), *rp, m // 2, 2, delay=delay, particle="fireworks_spark" if glow else "end_rod")
+    return out
+
+
+# ---------------------------------------------------------------- new moon (mobility)
+
+def afterimage(sl, delay, p, n=26):
+    """An indigo silhouette of the player left at p (feet): a slim column with a head."""
+    x0, _, z0 = p
+    out = eq(sl(), f"{x0}+0.18*sin(2.39996*t)", f"0.1+1.5*t/{n}", f"{z0}+0.18*cos(2.39996*t)", n, delay=delay,
+             color=BLUE["new"][0], orient=True)
+    out += eq(sl(), f"{x0}+0.2*sin(2.39996*t)", f"1.75+0.2*cos(1.7*t)", f"{z0}+0.2*cos(2.39996*t)", 8, delay=delay,
+              color=BLUE["new"][1], orient=True)
+    return out
+
+def streak(sl, a, b, delay, ticks=2, n=24, white=True):
+    """A dash streak from a to b (feet level + chest), drawn over `ticks`."""
+    out = ""
+    for hgt, kw, cnt in ((1.0, dict(color=BLUE["new"][1]), n), (0.6, dict(color=BLUE["new"][0]), n),
+                         (1.3, dict(particle="crit_magic"), n // 3)):
+        tot = cnt
+        out += eq(sl(), f"{a[0]}+{round(b[0] - a[0], 3)}*t/{tot - 1}", f"{hgt}",
+                  f"{a[2]}+{round(b[2] - a[2], 3)}*t/{tot - 1}", cnt // ticks, ticks, delay=delay, **kw)
+    if white:
+        out += eq(sl(), f"{a[0]}+{round(b[0] - a[0], 3)}*t/9", "1.2", f"{a[2]}+{round(b[2] - a[2], 3)}*t/9", 10,
+                  delay=delay + ticks, particle="end_rod")
+    return out
+
+def quick_cut(sl, delay, C, v, a0, a1, r=1.8, ticks=2, thick=0.45):
+    """A short, fast cut around C (forward = X) in the plane (X, v)."""
+    return half_moon(sl, delay, C, X, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=False, pal=BLUE["new"],
+                     tip_pow=1.4)
