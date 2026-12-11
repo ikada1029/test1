@@ -19,14 +19,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from moonfx import PHASE_LOOK  # noqa: E402
 from moonfx import (BLUE, K, WHITE, Slots, X, Y, Z, afterimage, crescent, eq, ground_impact,  # noqa: E402
-                    half_disc, half_moon, hit_sparks, hq_cut, moon_disc, moon_icon, phase_impact, phase_wash,
-                    rolling_crescent, sound, spiral_flight, streak, tilt, windup,
+                    half_moon, hit_sparks, hq_cut, moon_disc, moon_icon, phase_impact, phase_wash,
+                    sound, spiral_flight, streak, tilt, windup,
                     windup_phase)
-
-PHASE_LOOK_HALF = PHASE_LOOK["half"][0]
-PHASE_LOOK_CRESCENT = PHASE_LOOK["crescent"][0]
 
 # blade reach (cut radius around the body) and hit radius of the basic cuts: full moon reaches furthest,
 # then half, crescent, new
@@ -173,25 +169,23 @@ def crescent_phase():
         hits[k] = [(front, f"{I}_c_l{k}_area")]
     out.append(combo("c", "초승 좌클릭: 초승달 베기 5연격", hits))
 
-    # ---- right: 윤월 - the blade is swung down and an upright crescent rolls away along the ground like a
-    #      wheel, spinning, 9.5 blocks (left click sweeps arcs around you; this one travels straight ahead)
+    # ---- right: strong attack - a longer wind-up, then one big, thick diagonal cut whose edge carries on as a
+    #      short crescent (to 5 blocks); enemies hit are knocked back. Just a heavier blow, not a technique.
     sl = Slots()
-    fx = windup_phase(sl, 0, "crescent")
-    fx += half_moon(sl, 2, (0.2, 1.2, 0.0), X, Y, r=1.4, a0=110, a1=-60, ticks=2, thick=0.5, chord=False,
-                    pal=PHASE_LOOK_CRESCENT, tip_pow=1.3)
-    fx += eq(sl(), "1.2+0.4*sin(2.39996*t)", "0.2+0.5*abs(cos(1.7*t))", "0.4*cos(2.39996*t)", 14, delay=3,
-             particle="fireworks_spark")
-    fx += rolling_crescent(sl, 3, x0=1.2, speed=1.05, frames=8, R=1.0, span=200, sub=1)
-    fx += hit_sparks(sl, 11, (9.6, 1.0, 0.0), "crescent", n=20, big=True)
-    fx += sound(sl(), "entity.player.attack.sweep", 0.9, 1.5, delay=2)
-    for k in range(4):
-        fx += sound(sl(), "block.note.hat", 0.5, round(1.4 + 0.1 * k, 2), delay=4 + 2 * k)
-    fx += sound(sl(), "block.note.chime", 0.6, 1.8, delay=11)
+    fx = windup_phase(sl, 0, "crescent", ticks=4)
+    cut, front = hq_cut(sl, 4, "crescent", tilt(50, 1), 150, -40, r=REACH["crescent"] + 0.4, ticks=4, thick=0.9,
+                        C=(0.0, 1.3, 0.0), windup=False, big=True)
+    fx += cut
+    fx += crescent(sl, front, D0=REACH["crescent"], speed=0.9, frames=3, Rw=1.4, thick=0.45, roll=-40, per=10)
+    fx += sound(sl(), "item.armor.equip_chain", 0.6, 1.4)
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.9, delay=4)
+    fx += sound(sl(), "entity.player.attack.strong", 1.0, 1.0, delay=front)
     out.append(fx_spell(f"{I}_c_r_fx", fx))
-    sp, ev = wave(f"{I}_c_r", dmg(90), 3, 1.2, 1.05, 8, 0.0, 9.5, 1.0, cone_max=40)
+    out.append(area(f"{I}_c_r_area", dmg(90), HIT["crescent"] + 0.3, cone=80, extra=(f"{I}_knock",)))
+    sp, ev = wave(f"{I}_c_r", dmg(60), front, REACH["crescent"], 0.9, 3, HIT["crescent"] + 0.3, 5.0, 1.3, cone_max=40)
     out += sp
-    out.append(skill(f"{I}_c_r", "r", seq([(0, f"{I}_c_r_fx")] + ev),
-                     "초승 우클릭: 윤월 - 바퀴처럼 선 초승달이 땅을 굴러 9.5칸 나아감 (지나가는 순간 맞음)"))
+    out.append(skill(f"{I}_c_r", "r", seq([(0, f"{I}_c_r_fx"), (front, f"{I}_c_r_area")] + ev),
+                     "초승 우클릭: 강베기 - 크게 내려베고 칼끝의 초승달이 조금 더 나아감 (넉백)"))
 
     # ---- sneak + left: 월선 - six spinning crescents spiral out to radius 8 (three hits as it spreads)
     sl = Slots()
@@ -359,37 +353,23 @@ def half_phase():
     hits[5] = [(front, f"{I}_h_l5_pre"), (front2, f"{I}_h_l5_area")]
     out.append(combo("h", "반월 좌클릭: 반달 베기 5연격", hits))
 
-    # ---- right: 반월진 - a moon is drawn standing in front of you, its right half lit white and its left half in
-    #      blue shadow; the line between light and dark flashes, and the two halves shear apart sideways,
-    #      cutting everything in front (an image of the half moon, not an arc around the body)
+    # ---- right: strong attack - a longer wind-up, then one wide, thick level cleave across the front with the
+    #      half-moon chord flashing; enemies hit are knocked back. Just a heavier blow, not a technique.
     sl = Slots()
-    M, Rm = (1.7, 1.45, 0.0), 1.5
-    shade = ("3F7FD8", "5F9FE8", "8FC0F2")
-    fx = windup_phase(sl, 0, "half")
-    fx += half_moon(sl, 2, M, Y, Z, r=Rm, a0=0, a1=180, ticks=2, thick=0.35, chord=False, pal=PHASE_LOOK_HALF,
-                    tip_pow=0.5)
-    fx += half_moon(sl, 3, M, Y, Z, r=Rm, a0=0, a1=-180, ticks=2, thick=0.35, chord=False, white=False, tip_pow=0.5,
-                    pal=shade)
-    fx += half_disc(sl, 4, M, Y, Z, Rm * 0.95, 0, 180, N=110)                        # the lit half fills
-    fx += eq(sl(), f"{M[0]}", f"{M[1]}+{Rm}*sqrt((t+0.5)/40)*cos(3.1416*(t*0.618-floor(t*0.618)))",
-             f"-{Rm}*sqrt((t+0.5)/40)*sin(3.1416*(t*0.618-floor(t*0.618)))", 40, delay=4, color="2F5FB8")
-    fx += eq(sl(), f"{M[0]}", f"{M[1] - Rm}+{2 * Rm}*t/23", "0", 12, 2, delay=5, color="FFFFFF")  # the terminator
-    fx += eq(sl(), f"{M[0]}", f"{M[1] - Rm}+{2 * Rm}*t/11", "0", 12, delay=5, particle="end_rod")
-    for side, pal_, white in ((1, PHASE_LOOK_HALF, True), (-1, shade, False)):
-        for k in range(3):                                                       # the halves shear apart
-            c = (M[0] + 0.5 * (k + 1), M[1], side * 0.7 * (k + 1))
-            fx += half_moon(sl, 6 + k, c, Y, Z, r=Rm + 0.2 * k, a0=0, a1=side * 180, ticks=1, thick=0.3,
-                            chord=False, white=white and k == 0, smooth=False, pal=pal_)
-    fx += eq(sl(), f"{M[0] + 0.6}", f"{M[1]}", "0", 1, delay=6, particle="sweep_attack")
-    fx += hit_sparks(sl, 6, (M[0] + 0.4, M[1], 0.0), "half", n=20, big=True)
-    fx += sound(sl(), "block.note.chime", 0.7, 1.0, delay=2)
-    fx += sound(sl(), "block.note.chime", 0.7, 0.8, delay=4)
-    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.1, delay=6)
-    fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=6)
+    fx = windup_phase(sl, 0, "half", ticks=4)
+    cut, front = hq_cut(sl, 4, "half", Z, 115, -115, r=REACH["half"] + 0.4, ticks=4, thick=0.9, C=(0.2, 1.25, 0.0),
+                        chord=True, windup=False, big=True)
+    fx += cut
+    for a in (-40, 0, 40):
+        fx += eq(sl(), f"0.2+2.6*{round(math.cos(math.radians(a)), 3)}", "1.25", f"2.6*{round(math.sin(math.radians(a)), 3)}",
+                 1, delay=front, particle="sweep_attack")
+    fx += sound(sl(), "item.armor.equip_chain", 0.6, 1.2)
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.8, delay=4)
+    fx += sound(sl(), "entity.player.attack.strong", 1.0, 0.9, delay=front)
     out.append(fx_spell(f"{I}_h_r_fx", fx))
-    out.append(area(f"{I}_h_r_area", dmg(100), 3.8, cone=60))
-    out.append(skill(f"{I}_h_r", "r", seq([(0, f"{I}_h_r_fx"), (6, f"{I}_h_r_area")]),
-                     "반월 우클릭: 반월진 - 앞에 빛과 그림자가 반씩인 달을 그리고, 경계선이 번쩍이며 양쪽으로 갈라 벰"))
+    out.append(area(f"{I}_h_r_area", dmg(100), HIT["half"] + 0.3, cone=100, extra=(f"{I}_knock",)))
+    out.append(skill(f"{I}_h_r", "r", seq([(0, f"{I}_h_r_fx"), (front, f"{I}_h_r_area")]),
+                     "반월 우클릭: 강베기 - 앞을 넓게 가로베기 (넉백)"))
 
     # ---- sneak + left: a level full spin - the front half (where the blade passes the enemy, the lit side)
     #      white, the back half light blue (the shadow side); the dividing line runs left-right through the
@@ -526,39 +506,25 @@ def full_phase():
         hits[k] = [(8 if slam else 3 + round(5 * (1 - (1 - a0 / (a0 - a1)) ** 0.5)), f"{I}_f_l{k}_area")]
     out.append(combo("f", "만월 좌클릭: 대검 5연격", hits).replace(f"cooldown: {GAP}", "cooldown: 0.5"))
 
-    # ---- right: 월주 - charge, plant the greatsword; a full moon lights up on the ground ahead and a pillar of
-    #      moonlight erupts from it, throwing the enemies up (vertical, from the ground - not a swing)
+    # ---- right: strong attack - the greatsword is drawn far back, then one huge level swing across the front
+    #      that throws up dust along the ground; enemies hit are knocked well back. A heavier blow, not a technique.
     sl = Slots()
-    P, Rp = 3.0, 1.3
-    fx = windup(sl, 0, ticks=10)
-    for k in range(3):
-        fx += sound(sl(), "block.note.bass", 0.6, round(0.6 + 0.15 * k, 2), delay=3 * k)
-    fx += eq(sl(), "0.9", "2.6-2.6*t/13", "0.3", 14, delay=9, particle="end_rod")        # the blade plunges
-    fx += eq(sl(), f"0.9+{P - 0.9}*t/29", "0.08", "0.12*sin(5*t)", 15, 2, delay=10, color="EEF6FF")  # a crack runs out
-    fx += moon_disc(sl, 11, (P, 0.1, 0.0), X, Z, 2.0, N=150, ticks=2)                    # the moon on the ground
-    for k in range(6):                                                                  # the pillar rises
-        hy = round(0.3 + 1.2 * k, 2)
-        fx += eq(sl(), f"{P}+{Rp}*cos(0.2618*t+{0.5 * k})", f"{hy}+0.4*sin(0.2618*t)",
-                 f"{Rp}*sin(0.2618*t+{0.5 * k})", 24, delay=13 + k, particle="end_rod")
-        fx += eq(sl(), f"{P}+{round(Rp * 0.6, 2)}*cos(0.5236*t-{0.7 * k})", f"{hy}+0.6*t/11",
-                 f"{round(Rp * 0.6, 2)}*sin(0.5236*t-{0.7 * k})", 12, delay=13 + k, color="FFFFFF")
-    fx += eq(sl(), f"{P}+0.4*sin(2.39996*t)", "0.3+7*t/39", "0.4*cos(2.39996*t)", 40, delay=13,
-             particle="fireworks_spark")
-    fx += moon_disc(sl, 19, (P, 7.4, 0.0), X, Z, 1.2, N=70, ticks=2)                    # crowned by a small moon
-    fx += ground_impact(sl, 13, c=(P, 0, 0.0), R=3.0, big=True)
-    fx += sound(sl(), "block.anvil.land", 0.7, 0.6, delay=10)
-    fx += sound(sl(), "entity.generic.explode", 0.9, 0.9, delay=13)
-    fx += sound(sl(), "block.end_portal.spawn", 0.4, 1.8, delay=13)
+    fx = windup(sl, 0, ticks=7)
+    fx += sound(sl(), "block.note.bass", 0.6, 0.6)
+    fx += sound(sl(), "block.note.bass", 0.6, 0.75, delay=4)
+    cut, front = hq_cut(sl, 7, "full", Z, 135, -135, r=REACH["full"] + 0.6, ticks=5, thick=1.4, C=(0.0, 1.3, 0.0),
+                        windup=False, big=True)
+    fx += cut
+    fx += eq(sl(), f"{REACH['full'] + 0.2}*cos(2.356-4.712*floor(t/4)/9)", "0.25+0.2*sin(3*t)",
+             f"{REACH['full'] + 0.2}*sin(2.356-4.712*floor(t/4)/9)", 4, 10, delay=front - 1, particle="cloud")
+    fx += eq(sl(), f"{REACH['full']}", "0.5", "0", 1, delay=front, particle="explosion_normal")
+    fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.5, delay=7)
+    fx += sound(sl(), "entity.player.attack.knockback", 1.0, 0.7, delay=front)
+    fx += sound(sl(), "entity.generic.explode", 0.4, 1.4, delay=front)
     out.append(fx_spell(f"{I}_f_r_fx", fx))
-    out.append(spell(f"{I}_f_r_toss", """    spell-class: ".targeted.ForcetossSpell"
-    helper-spell: true
-    horizontal-force: 2
-    vertical-force: 14
-    str-cast-self: \"\""""))
-    # the pillar stands about 1.7 - 4.3 ahead (a ring within a cone): hit and thrown up when it erupts
-    out.append(area(f"{I}_f_r_area", dmg(110), 4.6, cone=35, rmin=1.4, vradius=4, extra=(f"{I}_f_r_toss",)))
-    out.append(skill(f"{I}_f_r", "r", [f"{I}_f_r_fx", "DELAY 13", f"{I}_f_r_area"],
-                     "만월 우클릭: 월주 - 대검을 꽂으면 앞 바닥에 보름달이 떠오르고 달빛 기둥이 솟아 띄워 올림"))
+    out.append(area(f"{I}_f_r_area", dmg(110), 4.6, cone=120, extra=(f"{I}_knock_big",)))
+    out.append(skill(f"{I}_f_r", "r", seq([(0, f"{I}_f_r_fx"), (front, f"{I}_f_r_area")]),
+                     "만월 우클릭: 강베기 - 대검을 크게 젖혔다가 앞을 휩쓸어 후려침 (강한 넉백)"))
 
     # ---- sneak + left: leap, then the landing (land-spell) stamps a full-moon crater
     sl = Slots()
@@ -717,49 +683,29 @@ def new_phase():
     out.append(shadowstep(f"{I}_n_step_right", (0.0, 1.4), yaw=-90))
     out.append(shadowstep(f"{I}_n_step_left", (0.0, -1.4), yaw=90))
 
-    # ---- right: 월식 - vanish and reappear behind the aimed target: a black moon (an eclipse) swallows it, only
-    #      its white corona burning; the diamond-ring flash bursts and one cut splits the eclipse
+    # ---- right: strong attack - step in (a short low lunge, about 3 blocks) and cut hard where you land; enemies
+    #      hit are knocked back. Light and quick like the new moon, but a heavier blow than a left cut.
     sl = Slots()
-    E, Re = (1.2, 1.2, 0.0), 1.0
-    fx = afterimage(sl, 0, (0.0, 0, 0))
-    disc = f"({Re}*sqrt((t+0.5)/90))"
-    fx += eq(sl(), f"{E[0]}", f"{E[1]}+{disc}*cos(2.39996*t)", f"{disc}*sin(2.39996*t)", 90, 3, delay=0,
-             color="0B1030")                                                          # the black moon
-    fx += eq(sl(), f"{E[0]}", f"{E[1]}+{round(Re * 1.08, 3)}*cos(0.1309*t)", f"{round(Re * 1.08, 3)}*sin(0.1309*t)", 48, 3,
-             delay=0, color="FFFFFF")                                                 # the corona
-    fx += eq(sl(), f"{E[0]}", f"{E[1]}+{round(Re * 1.08, 3)}*cos(0.2618*t)", f"{round(Re * 1.08, 3)}*sin(0.2618*t)", 24, 2,
-             delay=0, particle="end_rod")
-    for k in range(8):                                                                 # corona streamers
-        a = 2 * math.pi * k / 8 + 0.2
-        fx += eq(sl(), f"{E[0]}", f"{E[1]}+({Re * 1.1}+{0.5 + 0.3 * (k % 2)}*t/7)*{round(math.cos(a), 4)}",
-                 f"({Re * 1.1}+{0.5 + 0.3 * (k % 2)}*t/7)*{round(math.sin(a), 4)}", 8, delay=1, color="DCE6FF")
-    fx += eq(sl(), f"{E[0]}", f"{E[1]}+({round(Re * 1.15, 3)}+0.35*abs(sin(5*t)))*cos(0.2618*t)",
-             f"({round(Re * 1.15, 3)}+0.35*abs(sin(5*t)))*sin(0.2618*t)", 24, 2, delay=0, particle="fireworks_spark")
-    fx += eq(sl(), f"{E[0]}", f"{E[1]}+{round(Re * 1.3, 3)}*cos(0.1309*t)", f"{round(Re * 1.3, 3)}*sin(0.1309*t)", 48,
-             delay=1, color=BLUE["new"][1])
-    dy, dz = round(E[1] + Re * 0.75, 3), round(Re * 0.75, 3)
-    fx += eq(sl(), f"{E[0]}", f"{dy}", f"{dz}", 2, delay=3, particle="explosion_normal")            # diamond ring
-    fx += eq(sl(), f"{E[0]}+0.1*sin(3*t)", f"{dy}+0.5*sin(2.39996*t)", f"{dz}+0.5*cos(2.39996*t)", 16, delay=3,
-             particle="fireworks_spark")
-    fx += eq(sl(), f"{E[0]}", f"{E[1] + 1.6}-3.2*t/31", "-1.6+3.2*t/31", 32, delay=3, color="F0F4FF")    # the cut
-    fx += eq(sl(), f"{E[0]}", f"{E[1] + 1.6}-3.2*t/15", "-1.6+3.2*t/15", 16, delay=3, particle="fireworks_spark")
-    fx += eq(sl(), f"{E[0]}+0.3*sin(t)", f"{E[1]}+{Re}*sqrt((t+0.5)/8)*cos(2.39996*t)",
-             f"{Re}*sqrt((t+0.5)/8)*sin(2.39996*t)", 8, delay=4, particle="smoke_large")
-    fx += hit_sparks(sl, 3, (E[0], E[1], 0.0), "new", n=20, big=True)
-    fx += phase_impact(sl, 4, "new", c=(E[0], 0, 0.0), R=2.4)
-    fx += sound(sl(), "entity.endermen.teleport", 0.6, 0.8)
-    fx += sound(sl(), "block.portal.trigger", 0.2, 2.0)
-    fx += sound(sl(), "entity.player.attack.crit", 1.0, 1.2, delay=3)
-    fx += sound(sl(), "entity.firework.blast", 0.6, 1.6, delay=3)
-    out.append(fx_spell(f"{I}_n_r_flash", fx))
-    out.append(strike(f"{I}_n_r_hit", dmg(110)))
+    fx = windup_phase(sl, 0, "new")
+    fx += afterimage(sl, 0, (0.0, 0, 0))
+    fx += streak(sl, (0.0, 0, 0), (3.0, 0, 0), 1, ticks=3, n=18, white=False)
+    fx += sound(sl(), "entity.enderdragon.flap", 0.5, 2.0)
+    out.append(fx_spell(f"{I}_n_r_fx", fx))
+    out.append(leap(f"{I}_n_r_lunge", 8, 1))
+    sl = Slots()
+    cut, ncut = hq_cut(sl, 0, "new", tilt(30, -1), 140, -45, r=REACH["new"] + 0.4, ticks=3, thick=0.8,
+                       C=(0.0, 1.2, 0.0), windup=False, big=True)
+    cut += sound(sl(), "entity.player.attack.sweep", 1.0, 1.4)
+    cut += sound(sl(), "entity.player.attack.strong", 1.0, 1.3, delay=ncut)
+    out.append(fx_spell(f"{I}_n_r_cut", cut))
+    out.append(area(f"{I}_n_r_area", dmg(100), HIT["new"] + 0.3, cone=90, extra=(f"{I}_knock",)))
     def appear(tag, hit):
         """Reappear with cut `tag`; the hit lands when the cut passes the front."""
         return [f"{I}_n_appear_{tag}"] + seq([(ft[tag], hit)])
 
-    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_vanish", f"{I}_n_step_back(mode=full)", f"{I}_n_r_flash", "DELAY 3",
-                                        f"{I}_n_r_hit(mode=full)"],
-                     "삭 우클릭: 월식 - 조준한 대상의 등 뒤로 순간이동, 검은 달이 대상을 삼키고 금환이 번쩍이며 벰"))
+    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_r_fx", "DELAY 1", f"{I}_n_r_lunge", "DELAY 4", f"{I}_n_r_cut"]
+                     + seq([(ncut, f"{I}_n_r_area")]),
+                     "삭 우클릭: 강베기 - 짧게 파고들며 착지한 자리에서 세게 벰 (넉백)"))
 
     # ---- sneak + left: 삼연영 - behind, right side, left side of the target, a cut each time
     out.append(strike(f"{I}_n_sl_hit", dmg(60)))
@@ -1161,6 +1107,12 @@ variables:
 # ===============================================================
 
 """)
+    for nm, h, v in (("knock", 8, 3), ("knock_big", 14, 4)):      # strong attacks knock the target back
+        out.append(spell(f"{I}_{nm}", f"""    spell-class: ".targeted.ForcetossSpell"
+    helper-spell: true
+    horizontal-force: {h}
+    vertical-force: {v}
+    str-cast-self: \"\""""))
     for d in sorted(DAMAGES):
         out.append(spell(f"{I}_damage_{d}", f"""    spell-class: ".targeted.PainSpell"
     helper-spell: true
