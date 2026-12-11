@@ -333,10 +333,17 @@ PHASE_LOOK = {
     # palette for the main band, palette for the lagging afterimage, wind-up ticks, glint/mote particles,
     # spark particle at the hit point
     "full": (WHITE, ("C8DCF5", "DCEAFA", "EEF6FF"), 3, "fireworks_spark", "fireworks_spark"),
-    "half": (BLUE["half"], ("8FC4F0", "B8DCF8", "E2F2FF"), 2, "fireworks_spark", "fireworks_spark"),
-    "crescent": (BLUE["crescent"], ("2A6CC8", "3F98E0", "8CC8F5"), 2, "crit_magic", "crit_magic"),
-    "new": (BLUE["new"], ("1A35A8", "2848D8", "4070E8"), 1, "crit_magic", "crit_magic"),
+    # the cut itself is white-edged in every phase (the moon's light); blue supports it from underneath,
+    # more and deeper the less of the moon is lit
+    "half": (("7FBFFF", "D6ECFF", "FFFFFF"), ("6FB0F0", "9CCBF5", "C8E2FA"), 2, "fireworks_spark", "fireworks_spark"),
+    "crescent": (("3A86F0", "A6D4FF", "F4FAFF"), ("2F74D8", "4F9BEA", "7FBCF2"), 2, "fireworks_spark", "crit_magic"),
+    "new": (("2442D6", "6A8CF5", "DCE6FF"), ("1A2FA0", "2440C8", "3A5EE0"), 1, "crit_magic", "fireworks_spark"),
 }
+# band thickness relative to what the caller asks (the smaller phases get a fuller band so they carry the
+# same weight as the full moon's wide blade), sweep ticks, and how many blue support bands lie under it
+CUT_THICK = {"full": 1.0, "half": 1.5, "crescent": 1.45, "new": 1.4}
+CUT_TICKS = {"full": 5, "half": 4, "crescent": 4, "new": 3}
+SUPPORT = {"full": 0, "half": 0, "crescent": 1, "new": 2}
 
 
 def windup_phase(sl, delay, phase, ticks=None, at=(0.2, 1.6, 0.5)):
@@ -366,26 +373,142 @@ def hit_sparks(sl, delay, p, phase, n=14, big=False):
     return out
 
 
+def _arc_pt(C, u, v, rad, a):
+    return [f"{round(C[i], 3)}+{rad}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
+
+
+def half_disc(sl, delay, C, u, v, r, a0, a1, N=0):
+    """Half-moon accent: the rim of the swept sector flashes white; with N > 0 the sector also fills
+    with light for a moment, blooming outward from the centre over two ticks (golden-angle spread)."""
+    u, v = _n(u), _n(v)
+    A0, A1 = math.radians(a0), math.radians(a1)
+    out = ""
+    if N:
+        N = N // 2 * 2
+        a = f"({round(A0, 4)}+{round(A1 - A0, 4)}*(t*0.618034-floor(t*0.618034)))"
+        out += eq(sl(), *_arc_pt(C, u, v, f"({round(0.95 * r, 3)}*sqrt((t+0.5)/{N}))", a), N // 2, 2, delay=delay,
+                  color="F2F8FF")
+        out += eq(sl(), *_arc_pt(C, u, v, f"({round(0.95 * r, 3)}*sqrt((t+0.5)/{N // 2}))", a), N // 4, 2,
+                  delay=delay, particle="end_rod")
+    m = max(12, int(r * abs(A1 - A0) / 0.2))
+    out += eq(sl(), *_arc_pt(C, u, v, f"{round(r * 1.02, 3)}", f"({round(A0, 4)}+{round(A1 - A0, 4)}*t/{m - 1})"), m,
+              delay=delay + 1, color="FFFFFF")
+    return out
+
+
+def slash_marks(sl, delay, p, phase="crescent", n=2, L=1.7, big=False):
+    """Crescent accent (참격): sharp straight cut-marks crossing in the air at the hit point, drawn
+    on in two ticks - a white core, a blue underline and a few sparks."""
+    pal = PHASE_LOOK[phase][0]
+    x0, y0, z0 = p
+    out = ""
+    if big:
+        n, L = n + 1, L * 1.3
+    for k in range(n):
+        ang = math.radians(-35 + 70 * k / max(1, n - 1)) if n > 1 else 0.0
+        dy, dz = math.cos(ang), math.sin(ang)
+        m = max(10, int(L / 0.1))
+        for off, kw, cnt in ((0.0, dict(color="FFFFFF"), m), (-0.08, dict(color=pal[0]), m),
+                             (0.0, dict(particle="fireworks_spark"), m // 3)):
+            s_ = f"(t/{cnt - 1}-0.5)"
+            out += eq(sl(), f"{x0}+0.1*{s_}", f"{y0}+{round(L * dy, 3)}*{s_}+{off}",
+                      f"{z0}+{round(L * dz, 3)}*{s_}", cnt // 2, 2, delay=delay + k, **kw)
+    return out
+
+
+def razor(sl, delay, C, u, v, r, a0, a1, big=False):
+    """New-moon accent: a razor-thin white flash along the whole arc the instant the blade passes,
+    then indigo smoke peeling off it."""
+    u, v = _n(u), _n(v)
+    A0, A1 = math.radians(a0), math.radians(a1)
+    m = max(16, int(r * abs(A1 - A0) / 0.12))
+    ang = f"({round(A0, 4)}+{round(A1 - A0, 4)}*t/{m - 1})"
+    out = eq(sl(), *_arc_pt(C, u, v, f"({r}+0.12)", ang), m, delay=delay, particle="fireworks_spark")
+    out += eq(sl(), *_arc_pt(C, u, v, f"({r}+0.05)", ang), m, delay=delay, color="F0F4FF")
+    k = 8 if big else 5
+    ang2 = f"({round(A0, 4)}+{round(A1 - A0, 4)}*(t+0.5)/{k})"
+    out += eq(sl(), *_arc_pt(C, u, v, f"({r}-0.2)", ang2), k, delay=delay + 1, particle="smoke_large")
+    return out
+
+
 def hq_cut(sl, delay, phase, v, a0, a1, r, ticks=None, thick=0.7, C=(0.0, 1.3, 0.0), u=X, chord=False,
-           windup=True, sparks=True, big=False, tip_pow=None, white_edge=True):
-    """One cut at the full-moon-left-click standard: wind-up -> eased, tapered main band with
-    follow-through, afterglow and glitter -> a lagging afterimage band -> sparks where the blade passes the
-    front. Returns (text, tick the blade passes the front)."""
+           windup=True, sparks=True, big=False, tip_pow=None, white_edge=True, accent=True):
+    """One cut at the full-moon-left-click standard: wind-up -> eased, tapered, white-edged main band
+    with follow-through, afterglow and glitter -> a lagging afterimage band and blue support bands
+    underneath -> sparks where the blade passes the front -> the phase's accent (half: the swept
+    half-disc fills with light; crescent: cut-marks in the air; new: a razor flash and smoke).
+    Returns (text, tick the blade passes the front)."""
     pal, ghost, wt, _, _ = PHASE_LOOK[phase]
-    ticks = ticks or {"full": 5, "half": 3, "crescent": 3, "new": 2}[phase]
-    tp = tip_pow if tip_pow is not None else {"full": 0.9, "half": 0.7, "crescent": 1.5, "new": 1.4}[phase]
+    ticks = ticks or CUT_TICKS[phase]
+    thick = round(thick * CUT_THICK[phase], 3)
+    tp = tip_pow if tip_pow is not None else {"full": 0.9, "half": 0.7, "crescent": 1.3, "new": 1.2}[phase]
     w = wt if windup else 0
+    t0 = delay + w
     out = windup_phase(sl, delay, phase) if windup else ""
-    out += half_moon(sl, delay + w, C, u, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=chord, pal=pal,
+    out += half_moon(sl, t0, C, u, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=chord, pal=pal,
                      tip_pow=tp, white=white_edge)
-    out += half_moon(sl, delay + w + max(1, ticks // 2), C, u, v, r=r - 0.25, a0=a0, a1=a1, ticks=ticks,
+    out += half_moon(sl, t0 + max(1, ticks // 2), C, u, v, r=r - 0.25, a0=a0, a1=a1, ticks=ticks,
                      thick=thick * 0.5, chord=False, white=False, pal=ghost, tip_pow=tp + 0.3)
+    for k in range(SUPPORT[phase]):                    # deeper blue bands under the cut
+        out += half_moon(sl, t0 + 1 + k, C, u, v, r=r - 0.45 - 0.2 * k, a0=a0, a1=a1, ticks=ticks,
+                         thick=thick * 0.35, chord=False, white=False, smooth=False,
+                         pal=(ghost[0], ghost[0], ghost[1]))
     # where the blade crosses straight ahead (angle 0 lies on u): the hit point and its tick
-    front = delay + w
+    front = t0
+    p = tuple(C[i] + 0.9 * r * u[i] for i in range(3))
     if (a0 > 0 > a1) or (a0 < 0 < a1):
         frac = a0 / (a0 - a1)
-        front = delay + w + round(ticks * (1 - (1 - frac) ** 0.5))     # the sweep is eased (1-(1-s)^2)
+        front = t0 + round(ticks * (1 - (1 - frac) ** 0.5))     # the sweep is eased (1-(1-s)^2)
         if sparks:
-            p = tuple(C[i] + 0.9 * r * u[i] for i in range(3))
             out += hit_sparks(sl, front, p, phase, big=big)
+    if accent:
+        if phase == "half":
+            out += half_disc(sl, t0 + ticks - 1, C, u, v, r, a0, a1)
+        elif phase == "crescent" and big:
+            out += slash_marks(sl, front, p, phase, big=True)
+        elif phase == "new":
+            out += razor(sl, front, C, u, v, r, a0, a1, big=big)
     return out, front
+
+
+def phase_impact(sl, delay, phase, c=(2.4, 0.0, 0.0), R=3.0, big=False):
+    """The other phases' answer to the full moon's ground impact, for finishers:
+      half     - a half moon stands up in front (filled, flat side down) and a pale ring runs out;
+      crescent - a thin crescent glyph flashes overhead and blue-white rings run out;
+      new      - darkness bursts: a smoke ring rolls out behind an indigo ring and a white flash."""
+    cx, _, cz = c
+    pal = PHASE_LOOK[phase][0]
+    out = ""
+    n, steps = 40, 8
+    k = f"(floor(t/{n})/{steps - 1})"
+    rr = f"(0.6+{round(R - 0.6, 3)}*(1-(1-{k})^2))"
+    # short-lived dust (not end_rod) so the racing ring does not leave a target of still rings behind
+    out += eq(sl(), f"{cx}+{rr}*cos(0.1571*t)", "0.12", f"{cz}+{rr}*sin(0.1571*t)", 2 * n, 4, delay=delay,
+              color="FFFFFF" if phase == "half" else pal[2])
+    out += eq(sl(), f"{cx}+{rr}*cos(0.1571*t+0.08)", "0.08", f"{cz}+{rr}*sin(0.1571*t+0.08)", n, 4, delay=delay + 1,
+              color=pal[0])
+    out += eq(sl(), f"{cx}+0.9*sin(2.39996*t)", "0.4+1.2*abs(sin(1.7*t))", f"{cz}+0.9*cos(2.39996*t)", 16,
+              delay=delay, particle="fireworks_spark")
+    if phase == "half":
+        Rm = 1.3 if not big else 1.8
+        out += half_disc(sl, delay, (cx, 0.15, cz), Y, Z, Rm, -90, 90, N=120 if big else 80)
+        m = max(12, int(2 * Rm / 0.12))
+        out += eq(sl(), f"{cx}", "0.15", f"{cz}-{Rm}+{round(2 * Rm, 3)}*t/{m - 1}", m, delay=delay, color="FFFFFF")
+        out += eq(sl(), f"{cx}", "0.3", f"{cz}", 1, delay=delay, particle="explosion_normal")
+    elif phase == "crescent":
+        Rw = 1.4 if not big else 1.9
+        for off, kw in ((-1.0, dict(color=pal[0])), (-0.45, dict(color=pal[1])), (0.0, dict(color="FFFFFF"))):
+            rad = f"({Rw}+{off}*0.45*cos(1.5708*(t/29*2-1)))"
+            ph = "(1.1*(t/29*2-1))"
+            out += eq(sl(), f"{cx}-{Rw}+{rad}*cos({ph})", f"2.6+{rad}*sin({ph})", f"{cz}", 30, delay=delay, **kw)
+        out += eq(sl(), f"{cx}", "0.3", f"{cz}", 1, delay=delay, particle="explosion_normal")
+    else:
+        m = 10
+        k2 = f"(floor(t/{m})/3)"
+        rr2 = f"(0.5+{round(R - 0.6, 3)}*(1-(1-{k2})^2))"
+        out += eq(sl(), f"{cx}+{rr2}*cos(0.6283*t+0.3*floor(t/{m}))", "0.35",
+                  f"{cz}+{rr2}*sin(0.6283*t+0.3*floor(t/{m}))", m, 4, delay=delay + 1, particle="smoke_large")
+        out += eq(sl(), f"{cx}+0.35*cos(0.5236*t)", "1.0+0.9*sin(0.5236*t)", f"{cz}", 12, delay=delay,
+                  particle="fireworks_spark")
+        out += eq(sl(), f"{cx}", "0.4", f"{cz}", 2 if big else 1, delay=delay, particle="explosion_normal")
+    return out

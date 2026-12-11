@@ -20,13 +20,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from moonfx import (BLUE, K, WHITE, Slots, X, Y, Z, afterimage, crescent, eq, ground_impact,  # noqa: E402
-                    half_moon, hit_sparks, hq_cut, moon_disc, moon_icon, phase_wash, sound, spiral_flight, streak,
-                    tilt, windup, windup_phase)
+                    half_moon, hit_sparks, hq_cut, moon_disc, moon_icon, phase_impact, phase_wash, sound,
+                    spiral_flight, streak, tilt, windup, windup_phase)
 
 # blade reach (cut radius around the body) and hit radius of the basic cuts: full moon reaches furthest,
 # then half, crescent, new
-REACH = {"full": 3.4, "half": 2.7, "crescent": 2.3, "new": 1.9}
-HIT = {"full": 4.0, "half": 3.4, "crescent": 2.9, "new": 2.5}
+REACH = {"full": 3.4, "half": 3.0, "crescent": 2.7, "new": 2.4}
+HIT = {"full": 4.0, "half": 3.6, "crescent": 3.3, "new": 3.0}
 
 
 def launch(sl, delay, phase="crescent", x0=0.0):
@@ -156,9 +156,14 @@ def crescent_phase():
                            thick=0.6 if k < 5 else 0.75, C=(0.0, 1.25, 0.0), big=(k == 5))
         fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.4 + 0.08 * k, 2), delay=2)
         fx += sound(sl(), "entity.player.attack.strong" if k < 5 else "entity.player.attack.crit", 0.5, 1.4, delay=front)
+        if k == 4:
+            fx += phase_impact(sl, front + 1, "crescent", c=(REACH["crescent"] - 0.5, 0, 0), R=2.4)
+            fx += sound(sl(), "block.glass.break", 0.4, 1.8, delay=front + 1)
         if k == 5:
             fx += crescent(sl, front, D0=1.5, speed=1.4, frames=4, Rw=1.3, thick=0.4, roll=0, per=10)
+            fx += phase_impact(sl, front, "crescent", c=(1.6, 0, 0), R=3.6, big=True)
             fx += sound(sl(), "entity.player.attack.sweep", 0.6, 1.9, delay=front)
+            fx += sound(sl(), "block.note.chime", 0.7, 1.6, delay=front)
         out.append(fx_spell(f"{I}_c_l{k}_fx", fx))
         out.append(area(f"{I}_c_l{k}_area", dmg(40 if k < 5 else 70), HIT["crescent"], cone=70))
         hits[k] = [(front, f"{I}_c_l{k}_area")]
@@ -318,22 +323,28 @@ def potion(name, typ, strength, ticks):
 def half_phase():
     out = []
     pal = BLUE["half"]
-    # ---- left: five half-moon cuts (centre 0.9 ahead so the diameter closes in front of the body)
-    hc = (REACH["half"] - 1.9, 1.2, 0.0)              # centre ahead so the reach is centre + 1.9
+    # ---- left: five half-moon cuts around the body (centre 0.2 ahead, so the reach is 0.2 + 2.8)
+    hr = REACH["half"] - 0.2
+    hc = (0.2, 1.2, 0.0)
     hits = {}
     for k, (v, a0, a1) in enumerate([(tilt(40, 1), 95, -95), (tilt(40, -1), 95, -95), (Z, 95, -95), (Y, 95, -95)], 1):
         sl = Slots()
-        fx, front = hq_cut(sl, 0, "half", v, a0, a1, r=1.9, thick=0.5, C=hc, chord=True)
+        fx, front = hq_cut(sl, 0, "half", v, a0, a1, r=hr, thick=0.6, C=hc, chord=True)
         fx += sound(sl(), "entity.player.attack.sweep", 0.7, round(1.2 + 0.08 * k, 2), delay=2)
         fx += sound(sl(), "entity.player.attack.strong", 0.5, 1.2, delay=front)
+        if k == 4:
+            fx += phase_impact(sl, front + 1, "half", c=(REACH["half"] - 0.6, 0, 0), R=2.6)
+            fx += sound(sl(), "entity.generic.explode", 0.35, 1.2, delay=front + 1)
         out.append(fx_spell(f"{I}_h_l{k}_fx", fx))
         out.append(area(f"{I}_h_l{k}_area", dmg(45), HIT["half"], cone=70))
         hits[k] = [(front, f"{I}_h_l{k}_area")]
     sl = Slots()
-    fx, front = hq_cut(sl, 0, "half", Z, -95, 95, r=2.0, thick=0.5, C=(hc[0], 1.55, 0.0), chord=True)
-    more, front2 = hq_cut(sl, 4, "half", Z, 95, -95, r=2.0, thick=0.5, C=(hc[0], 0.85, 0.0), chord=True, windup=False,
+    fx, front = hq_cut(sl, 0, "half", Z, -95, 95, r=hr, thick=0.6, C=(hc[0], 1.55, 0.0), chord=True)
+    more, front2 = hq_cut(sl, 4, "half", Z, 95, -95, r=hr, thick=0.6, C=(hc[0], 0.85, 0.0), chord=True, windup=False,
                           big=True)
     fx += more
+    fx += phase_impact(sl, front2 + 1, "half", c=(1.8, 0, 0), R=3.8, big=True)
+    fx += sound(sl(), "entity.generic.explode", 0.6, 1.0, delay=front2 + 1)
     fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.5, delay=2)
     fx += sound(sl(), "entity.player.attack.sweep", 0.8, 1.7, delay=4)
     fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.3, delay=front2)
@@ -631,6 +642,10 @@ def new_phase():
                            C=(0.0, 1.2, 0.0), big=(k == 5))
         fx += sound(sl(), "entity.player.attack.sweep", 0.6, round(1.6 + 0.06 * k, 2), delay=1)
         fx += sound(sl(), "entity.player.attack.strong" if k < 5 else "entity.player.attack.crit", 0.5, 1.6, delay=front)
+        if k in (3, 5):
+            fx += phase_impact(sl, front + (1 if k == 5 else 0), "new", c=(REACH["new"] - 0.6, 0, 0),
+                               R=2.2 if k == 3 else 3.2, big=(k == 5))
+            fx += sound(sl(), "entity.wither.shoot", 0.25 if k == 3 else 0.4, 1.8, delay=front)
         out.append(fx_spell(f"{I}_n_l{k}_fx", fx))
         out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), HIT["new"], cone=80))
         hits[k] = [(front, f"{I}_n_l{k}_area")]
@@ -711,6 +726,10 @@ def new_phase():
              particle="fireworks_spark", orient=False)
     fx += eq(sl(), f"{R * 0.7}*sqrt((t+0.5)/12)*cos(2.39996*t)", "0.6", f"{R * 0.7}*sqrt((t+0.5)/12)*sin(2.39996*t)", 12,
              delay=tf + 2, particle="explosion_normal", orient=False)
+    fx += phase_impact(sl, tf, "new", c=(0.0, 0, 0.0), R=R, big=True)
+    for a, b in paths[::2]:                            # every other path flashes with a white razor core
+        fx += eq(sl(), f"{round(a[0], 2)}+{round(b[0] - a[0], 2)}*t/29", "1.05", f"{round(a[2], 2)}+{round(b[2] - a[2], 2)}*t/29",
+                 30, delay=tf, color="F0F4FF", orient=False)
     fx += sound(sl(), "entity.player.attack.crit", 1.0, 0.8, delay=tf)
     fx += sound(sl(), "entity.generic.explode", 0.8, 1.3, delay=tf + 2)
     out.append(fx_spell(f"{I}_n_sr_fx", fx))
