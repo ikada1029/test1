@@ -512,3 +512,58 @@ def phase_impact(sl, delay, phase, c=(2.4, 0.0, 0.0), R=3.0, big=False):
                   particle="fireworks_spark")
         out += eq(sl(), f"{cx}", "0.4", f"{cz}", 2 if big else 1, delay=delay, particle="explosion_normal")
     return out
+
+
+# ---------------------------------------------------------------- right clicks: straight, forward blows
+# (left click sweeps arcs around the body; right click drives one blow forward, so the two never read alike)
+
+def rolling_crescent(sl, delay, x0=1.0, speed=1.1, frames=8, R=1.0, span=220, thick=0.35, pal=BLUE["crescent"],
+                     sub=2, per=None):
+    """A crescent standing upright like a wheel and rolling forward along the ground (x0 -> x0 +
+    speed * frames), spinning as it rolls (top edge forward), sparks where it touches the ground."""
+    Phi = math.radians(span)
+    per = per or max(14, int(R * Phi / SPACING))
+    blk = per * sub
+    tau = f"floor(t/{blk})"
+    q = f"floor((t-{blk}*{tau})/{per})"
+    j = f"(t-{blk}*{tau}-{per}*{q})"
+    d = f"({speed}*({tau}+{q}/{sub}))"                       # distance rolled
+    xc = f"({x0}+{d})"
+    rot = f"(1.5708-{d}/{R})"                               # top of the wheel turns forward
+    ph = f"({rot}+{round(Phi, 4)}*({j}/{per - 1}-0.5))"
+    taper = f"sin(3.1416*{j}/{per - 1})"
+    out = ""
+    for off, kw in ((-1.0, dict(color=pal[0])), (-0.45, dict(color=pal[1])), (0.0, dict(color="FFFFFF")),
+                    (0.12, dict(particle="fireworks_spark"))):
+        r = f"({R}+{off}*{thick}*{taper})"
+        cnt = blk if "color" in kw else blk
+        out += eq(sl(), f"{xc}+{r}*cos({ph})", f"{R + 0.05}+{r}*sin({ph})", "0", cnt, frames, delay=delay,
+                  orient=True, **kw)
+    # ground contact: sparks and a fading blue groove
+    out += eq(sl(), f"{x0}+{speed}*floor(t/4)+0.3*sin(3*t)", "0.1+0.25*abs(sin(1.7*t))", "0.3*cos(2.3*t)", 4, frames,
+              delay=delay, particle="crit_magic")
+    out += eq(sl(), f"{x0}+{speed}*t/6", "0.06", "0", 6, frames, delay=delay, color=pal[1])
+    return out
+
+
+def thrust_line(sl, delay, x0, x1, y=1.35, ticks=2, pal=WHITE, core="FFFFFF"):
+    """A straight thrust of light from x0 to x1 (forward), drawn on over `ticks`, with a blue underline
+    and an afterglow that lingers one tick behind."""
+    n = max(16, int((x1 - x0) / 0.1)) // ticks * ticks
+    s_ = f"(t/{n - 1})"
+    out = eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}", "0", n // ticks, ticks, delay=delay, color=core)
+    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}-0.07", "0.05*sin(9*t)", n // ticks, ticks, delay=delay,
+              color=pal[0])
+    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}+0.06", "0", n // ticks // 3, ticks, delay=delay,
+              particle="fireworks_spark")
+    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*t/{n // 2 - 1}", f"{y}", "0", n // 2, delay=delay + ticks,
+              color=pal[2])
+    return out
+
+
+def pierce_ring(sl, delay, x, y=1.35, r0=0.3, r1=1.3, frames=3, col="FFFFFF", particle=None):
+    """A ring standing across the thrust (in the side-up plane) bursting outward at x."""
+    m = 24
+    rr = f"({r0}+{round(r1 - r0, 3)}*floor(t/{m})/{max(1, frames - 1)})"
+    kw = dict(particle=particle) if particle else dict(color=col)
+    return eq(sl(), f"{x}", f"{y}+{rr}*sin(0.2618*t)", f"{rr}*cos(0.2618*t)", m, frames, delay=delay, **kw)
