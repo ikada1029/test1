@@ -504,7 +504,7 @@ def new_phase():
             fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.4, delay=2)
         out.append(fx_spell(f"{I}_n_l{k}_fx", fx))
         out.append(leap(f"{I}_n_l{k}_glide", 4, 1))
-        out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), 3.5, cone=80))
+        out.append(area(f"{I}_n_l{k}_area", dmg(35 if k < 5 else 60), 4, cone=80))
     out.append(combo("n", "삭 좌클릭: 미끄러지며 베기 5연격"))
     # each hit also glides forward a little: splice the glide in before the effect
     text = out[-1]
@@ -525,9 +525,11 @@ def new_phase():
     fx += sound(sl(), "entity.player.attack.crit", 0.8, 1.3, delay=11)
     out.append(fx_spell(f"{I}_n_r_fx", fx))
     out.append(leap(f"{I}_n_r_dash", 22, 2))
-    out.append(area(f"{I}_n_r_area", dmg(90), 7, cone=25))
-    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_r_fx", f"{I}_n_r_dash", "DELAY 9", f"{I}_n_r_area"],
-                     "삭 우클릭: 돌진 관통 (한 박자 뒤 지나간 자리가 베임)"))
+    # hits are judged from where the dash starts (an area spell centres on the caster when it is cast;
+    # judged after the dash, the enemies passed through would be behind)
+    out.append(area(f"{I}_n_r_area", dmg(90), 7, cone=20))
+    out.append(skill(f"{I}_n_r", "r", [f"{I}_n_r_fx", f"{I}_n_r_area", f"{I}_n_r_dash"],
+                     "삭 우클릭: 돌진 관통 (출발 지점에서 경로 판정, 한 박자 뒤 지나간 자리가 베이는 연출)"))
 
     # ---- sneak + left: three zigzag dashes, a cut at each turn
     sl = Slots()
@@ -545,10 +547,11 @@ def new_phase():
     out.append(leap(f"{I}_n_sl_d1", 9, 1, rot=37))
     out.append(leap(f"{I}_n_sl_d2", 11, 1, rot=-62))
     out.append(leap(f"{I}_n_sl_d3", 9, 1, rot=55))
-    out.append(area(f"{I}_n_sl_area", dmg(55), 2.8))
-    out.append(skill(f"{I}_n_sl", "sl", [f"{I}_n_sl_fx", f"{I}_n_sl_d1", "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d2",
-                                          "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d3", "DELAY 4", f"{I}_n_sl_area"],
-                     "삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (꺾이는 지점마다 베기)"))
+    out.append(area(f"{I}_n_sl_area", dmg(45), 3.5))
+    out.append(skill(f"{I}_n_sl", "sl", [f"{I}_n_sl_fx", f"{I}_n_sl_area", f"{I}_n_sl_d1", "DELAY 4", f"{I}_n_sl_area",
+                                          f"{I}_n_sl_d2", "DELAY 4", f"{I}_n_sl_area", f"{I}_n_sl_d3", "DELAY 4",
+                                          f"{I}_n_sl_area"],
+                     "삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (출발 지점과 꺾이는 지점마다 베기)"))
 
     # ---- sneak + right (ultimate): 삭야 - darkness falls, the blade crosses the ring sixteen times in
     #      two overlapping stars (one tick each), hits land all the while, then every path flashes white
@@ -601,11 +604,11 @@ def new_phase():
     for k in range(6):                                 # short blades crossing at the target from all sides
         ang = math.radians(30 * k)
         u = (math.cos(ang), 0.0, math.sin(ang))
-        hfx += half_moon(hit, k, (0.0, 1.0, 0.0), u, Y, r=1.1, a0=110, a1=-110, ticks=1, thick=0.35, chord=False,
+        hfx += half_moon(hit, 4 + k, (0.0, 1.0, 0.0), u, Y, r=1.1, a0=110, a1=-110, ticks=1, thick=0.35, chord=False,
                          pal=pal, tip_pow=1.4).replace("position: caster", "position: target").replace(
                              "orient: true\n                orientPitch: false", "orient: false")
-    hfx += eq(hit(), "0", "1.0", "0", 12, delay=6, particle="fireworks_spark", orient=False).replace("position: caster", "position: target")
-    hfx += sound(hit(), "entity.player.attack.crit", 1.0, 1.2, delay=6)
+    hfx += eq(hit(), "0", "1.0", "0", 12, delay=10, particle="fireworks_spark", orient=False).replace("position: caster", "position: target")
+    hfx += sound(hit(), "entity.player.attack.crit", 1.0, 1.2, delay=10)
     out.append(spell(f"{I}_n_ss_strike", f"""    spell-class: ".targeted.PainSpell"
     helper-spell: true
     range: 12
@@ -615,9 +618,11 @@ def new_phase():
     str-cast-self: ""
     effects:
 {hfx}"""))
-    out.append(skill(f"{I}_n_ss", "ss", [f"{I}_n_ss_fx", f"{I}_n_ss_dodge", f"{I}_n_ss_guard", "DELAY 5",
-                                          f"{I}_n_ss_strike(mode=full)"],
-                     "삭 쉬프트 두 번: 뒤로 회피한 뒤 조준한 대상(12칸) 타격"))
+    # the target is picked (and hit) before stepping back: aimed after the dodge, distance and angle would
+    # have changed; the blades at the target are delayed so they still play after the dodge
+    out.append(skill(f"{I}_n_ss", "ss", [f"{I}_n_ss_strike(mode=full)", f"{I}_n_ss_fx", f"{I}_n_ss_dodge",
+                                          f"{I}_n_ss_guard"],
+                     "삭 쉬프트 두 번: 조준한 대상(12칸)을 먼저 잡아 베고 뒤로 회피 (칼날 연출은 회피 뒤에)"))
     return out
 
 

@@ -11636,7 +11636,7 @@ moonblade_n_l1_glide:
 moonblade_n_l1_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 3.5
+    horizontal-radius: 4
     vertical-radius: 3
     cone: 80
     max-targets: 50
@@ -11886,7 +11886,7 @@ moonblade_n_l2_glide:
 moonblade_n_l2_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 3.5
+    horizontal-radius: 4
     vertical-radius: 3
     cone: 80
     max-targets: 50
@@ -12136,7 +12136,7 @@ moonblade_n_l3_glide:
 moonblade_n_l3_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 3.5
+    horizontal-radius: 4
     vertical-radius: 3
     cone: 80
     max-targets: 50
@@ -12386,7 +12386,7 @@ moonblade_n_l4_glide:
 moonblade_n_l4_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 3.5
+    horizontal-radius: 4
     vertical-radius: 3
     cone: 80
     max-targets: 50
@@ -12643,7 +12643,7 @@ moonblade_n_l5_glide:
 moonblade_n_l5_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 3.5
+    horizontal-radius: 4
     vertical-radius: 3
     cone: 80
     max-targets: 50
@@ -13405,7 +13405,7 @@ moonblade_n_r_area:
     helper-spell: true
     horizontal-radius: 7
     vertical-radius: 3
-    cone: 25
+    cone: 20
     max-targets: 50
     point-blank: true
     target-caster: false
@@ -13416,7 +13416,7 @@ moonblade_n_r_area:
     spells:
         - moonblade_damage_90
     str-cast-self: ""
-# 삭 우클릭: 돌진 관통 (한 박자 뒤 지나간 자리가 베임)
+# 삭 우클릭: 돌진 관통 (출발 지점에서 경로 판정, 한 박자 뒤 지나간 자리가 베이는 연출)
 moonblade_n_r:
     spell-class: ".MultiSpell"
     helper-spell: true
@@ -13427,9 +13427,8 @@ moonblade_n_r:
         - moonblade_cd_r =4
     spells:
         - moonblade_n_r_fx
-        - moonblade_n_r_dash
-        - DELAY 9
         - moonblade_n_r_area
+        - moonblade_n_r_dash
     str-cast-self: ""
 moonblade_n_sl_fx:
     spell-class: ".instant.DummySpell"
@@ -14218,7 +14217,7 @@ moonblade_n_sl_d3:
 moonblade_n_sl_area:
     spell-class: ".targeted.AreaEffectSpell"
     helper-spell: true
-    horizontal-radius: 2.8
+    horizontal-radius: 3.5
     vertical-radius: 3
     max-targets: 50
     point-blank: true
@@ -14228,9 +14227,9 @@ moonblade_n_sl_area:
     variable-mods-cast:
         - moonblade_busy =1
     spells:
-        - moonblade_damage_55
+        - moonblade_damage_45
     str-cast-self: ""
-# 삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (꺾이는 지점마다 베기)
+# 삭 쉬프트+좌클릭: 지그재그 3연속 돌진 (출발 지점과 꺾이는 지점마다 베기)
 moonblade_n_sl:
     spell-class: ".MultiSpell"
     helper-spell: true
@@ -14241,6 +14240,7 @@ moonblade_n_sl:
         - moonblade_cd_sl =32
     spells:
         - moonblade_n_sl_fx
+        - moonblade_n_sl_area
         - moonblade_n_sl_d1
         - DELAY 4
         - moonblade_n_sl_area
@@ -15689,7 +15689,7 @@ moonblade_n_ss_strike:
         1:
             position: target
             effect: effectlib
-            delay: 0
+            delay: 4
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(1.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15706,7 +15706,7 @@ moonblade_n_ss_strike:
         2:
             position: target
             effect: effectlib
-            delay: 0
+            delay: 4
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(1.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15723,7 +15723,7 @@ moonblade_n_ss_strike:
         3:
             position: target
             effect: effectlib
-            delay: 0
+            delay: 4
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(1.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15740,7 +15740,7 @@ moonblade_n_ss_strike:
         4:
             position: target
             effect: effectlib
-            delay: 0
+            delay: 4
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(1.0*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -15756,7 +15756,7 @@ moonblade_n_ss_strike:
         5:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(1.0*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -15773,7 +15773,7 @@ moonblade_n_ss_strike:
         6:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(1.0*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -15790,7 +15790,7 @@ moonblade_n_ss_strike:
         7:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(1.0*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -15806,7 +15806,7 @@ moonblade_n_ss_strike:
         8:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15823,7 +15823,7 @@ moonblade_n_ss_strike:
         9:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15840,7 +15840,7 @@ moonblade_n_ss_strike:
         10:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15857,7 +15857,7 @@ moonblade_n_ss_strike:
         11:
             position: target
             effect: effectlib
-            delay: 1
+            delay: 5
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(0.866*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -15873,7 +15873,7 @@ moonblade_n_ss_strike:
         12:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(0.866*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -15890,7 +15890,7 @@ moonblade_n_ss_strike:
         13:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(0.866*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -15907,7 +15907,7 @@ moonblade_n_ss_strike:
         14:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(0.866*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -15923,7 +15923,7 @@ moonblade_n_ss_strike:
         15:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15940,7 +15940,7 @@ moonblade_n_ss_strike:
         16:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15957,7 +15957,7 @@ moonblade_n_ss_strike:
         17:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -15974,7 +15974,7 @@ moonblade_n_ss_strike:
         18:
             position: target
             effect: effectlib
-            delay: 2
+            delay: 6
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(0.5*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -15990,7 +15990,7 @@ moonblade_n_ss_strike:
         19:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(0.5*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -16007,7 +16007,7 @@ moonblade_n_ss_strike:
         20:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(0.5*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -16024,7 +16024,7 @@ moonblade_n_ss_strike:
         21:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(0.5*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -16040,7 +16040,7 @@ moonblade_n_ss_strike:
         22:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(0.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16057,7 +16057,7 @@ moonblade_n_ss_strike:
         23:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(0.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16074,7 +16074,7 @@ moonblade_n_ss_strike:
         24:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(0.0*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16091,7 +16091,7 @@ moonblade_n_ss_strike:
         25:
             position: target
             effect: effectlib
-            delay: 3
+            delay: 7
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(0.0*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -16107,7 +16107,7 @@ moonblade_n_ss_strike:
         26:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(0.0*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -16124,7 +16124,7 @@ moonblade_n_ss_strike:
         27:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(0.0*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -16141,7 +16141,7 @@ moonblade_n_ss_strike:
         28:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(0.0*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -16157,7 +16157,7 @@ moonblade_n_ss_strike:
         29:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(-0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16174,7 +16174,7 @@ moonblade_n_ss_strike:
         30:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(-0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16191,7 +16191,7 @@ moonblade_n_ss_strike:
         31:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(-0.5*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16208,7 +16208,7 @@ moonblade_n_ss_strike:
         32:
             position: target
             effect: effectlib
-            delay: 4
+            delay: 8
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(-0.5*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -16224,7 +16224,7 @@ moonblade_n_ss_strike:
         33:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(-0.5*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -16241,7 +16241,7 @@ moonblade_n_ss_strike:
         34:
             position: target
             effect: effectlib
-            delay: 6
+            delay: 10
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(-0.5*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -16258,7 +16258,7 @@ moonblade_n_ss_strike:
         35:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(-0.5*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -16274,7 +16274,7 @@ moonblade_n_ss_strike:
         36:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-1.0*0.35*(sin(3.1416*(t/56))^1.4))*(-0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16291,7 +16291,7 @@ moonblade_n_ss_strike:
         37:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.55*0.35*(sin(3.1416*(t/56))^1.4))*(-0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16308,7 +16308,7 @@ moonblade_n_ss_strike:
         38:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+-0.15*0.35*(sin(3.1416*(t/56))^1.4))*(-0.866*cos((1.9199+-3.8397*(1-(1-(t/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t/56))^2))))"
@@ -16325,7 +16325,7 @@ moonblade_n_ss_strike:
         39:
             position: target
             effect: effectlib
-            delay: 5
+            delay: 9
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1*0.35*(sin(3.1416*(t*3/56))^1.4))*(-0.866*cos((1.9199+-3.8397*(1-(1-(t*3/56))^2)))+0.0*sin((1.9199+-3.8397*(1-(1-(t*3/56))^2))))"
@@ -16341,7 +16341,7 @@ moonblade_n_ss_strike:
         40:
             position: target
             effect: effectlib
-            delay: 6
+            delay: 10
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.105*(1-t/8))*(-0.866*cos((-1.9199+-0.576*(1-(1-t/8)^2)))+0.0*sin((-1.9199+-0.576*(1-(1-t/8)^2))))"
@@ -16358,7 +16358,7 @@ moonblade_n_ss_strike:
         41:
             position: target
             effect: effectlib
-            delay: 7
+            delay: 11
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1-0.175)*(-0.866*cos((1.9199+-3.8397*t/14))+0.0*sin((1.9199+-3.8397*t/14)))"
@@ -16375,7 +16375,7 @@ moonblade_n_ss_strike:
         42:
             position: target
             effect: effectlib
-            delay: 6
+            delay: 10
             effectlib:
                 class: EquationEffect
                 xEquation: "0.0+(1.1+0.1+0.25*sin(4.7*t))*(-0.866*cos((1.9199+-3.8397*abs(sin(2.3*t))))+0.0*sin((1.9199+-3.8397*abs(sin(2.3*t)))))"
@@ -16391,7 +16391,7 @@ moonblade_n_ss_strike:
         43:
             position: target
             effect: effectlib
-            delay: 6
+            delay: 10
             effectlib:
                 class: EquationEffect
                 xEquation: "0"
@@ -16407,12 +16407,12 @@ moonblade_n_ss_strike:
         44:
             position: caster
             effect: sound
-            delay: 6
+            delay: 10
             sound: entity.player.attack.crit
             volume: 1.0
             pitch: 1.2
 
-# 삭 쉬프트 두 번: 뒤로 회피한 뒤 조준한 대상(12칸) 타격
+# 삭 쉬프트 두 번: 조준한 대상(12칸)을 먼저 잡아 베고 뒤로 회피 (칼날 연출은 회피 뒤에)
 moonblade_n_ss:
     spell-class: ".MultiSpell"
     helper-spell: true
@@ -16422,11 +16422,10 @@ moonblade_n_ss:
     variable-mods-cast:
         - moonblade_cd_ss =24
     spells:
+        - moonblade_n_ss_strike(mode=full)
         - moonblade_n_ss_fx
         - moonblade_n_ss_dodge
         - moonblade_n_ss_guard
-        - DELAY 5
-        - moonblade_n_ss_strike(mode=full)
     str-cast-self: ""
 
 # ===============================================================
@@ -16457,11 +16456,6 @@ moonblade_damage_50:
     spell-class: ".targeted.PainSpell"
     helper-spell: true
     damage: 50
-    target-players: true
-moonblade_damage_55:
-    spell-class: ".targeted.PainSpell"
-    helper-spell: true
-    damage: 55
     target-players: true
 moonblade_damage_60:
     spell-class: ".targeted.PainSpell"
