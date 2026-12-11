@@ -233,7 +233,7 @@ def crescent_phase():
 
     # ---- sneak + right (ultimate): 월하참 - a sky crescent rains crescent blades on the area ahead
     sl = Slots()
-    cx, r_area, sky = 5.5, 3.5, 8.0
+    cx, r_area, sky = 7.5, 5.0, 9.5
     tau = "floor(t/10)"
     kk = f"((1-{tau}/12)^1.4)"
     fx = eq(sl(), f"0.4+3.0*{kk}*cos(2.4*t+0.6*{tau})", f"1.2+2.0*{kk}*sin(1.7*t)", f"0.5+3.0*{kk}*sin(2.4*t+0.6*{tau})",
@@ -262,20 +262,20 @@ def crescent_phase():
                  delay=t0 + 4, particle="crit_magic")
         if k % 4 == 0:
             fx += sound(sl(), "entity.player.attack.sweep", 0.5, round(1.5 + 0.05 * k, 2), delay=t0 + 4)
-    fx += crescent(sl, 38, O=(cx, sky, 0.0), d=(0.0, -1.0, 0.0), D0=0.0, speed=2.2, frames=4, Rw=3.2,
-                   thick=0.9, roll=0, per=14)
+    fx += crescent(sl, 38, O=(cx, sky, 0.0), d=(0.0, -1.0, 0.0), D0=0.0, speed=2.6, frames=4, Rw=4.2,
+                   thick=1.1, roll=0, per=16)
     fx += eq(sl(), f"{cx}", "0.5", "0", 2, delay=42, particle="explosion_large")
-    fx += eq(sl(), f"{cx}+(1+0.5*floor(t/40))*cos(0.157*t)", "0.15", "(1+0.5*floor(t/40))*sin(0.157*t)", 40, 6,
+    fx += eq(sl(), f"{cx}+(1+0.8*floor(t/40))*cos(0.157*t)", "0.15", "(1+0.8*floor(t/40))*sin(0.157*t)", 40, 6,
              delay=42, color=pal[1])
-    fx += eq(sl(), f"{cx}+3*sin(2.39996*t)", "0.5+2.0*abs(cos(1.7*t))", "3*cos(2.39996*t)", 40, delay=42,
+    fx += eq(sl(), f"{cx}+4.5*sin(2.39996*t)", "0.5+2.5*abs(cos(1.7*t))", "4.5*cos(2.39996*t)", 60, delay=42,
              particle="fireworks_spark")
     fx += sound(sl(), "entity.lightning.impact", 0.7, 1.6, delay=42)
     fx += sound(sl(), "entity.generic.explode", 0.7, 1.3, delay=42)
     out.append(fx_spell(f"{I}_c_sr_fx", fx))
-    # damage: the rain zone ahead (2 - 9 blocks) is a ring 2 - 9 within a 40-degree cone; the rain hits
-    # land while the blades land (ticks 20 - 38), the fall with the big crescent (tick 42)
-    out.append(area(f"{I}_c_sr_rain", dmg(60), 9, cone=40, vradius=4, rmin=2.0))
-    out.append(area(f"{I}_c_sr_fall", dmg(150), 9, cone=40, vradius=4, rmin=2.0))
+    # damage: the rain zone ahead (2.5 - 12.5 blocks) is a ring 2.5 - 12.5 within a 40-degree cone; the rain
+    # hits land while the blades land (ticks 20 - 38), the fall with the big crescent (tick 42)
+    out.append(area(f"{I}_c_sr_rain", dmg(60), 12.5, cone=40, vradius=5, rmin=2.5))
+    out.append(area(f"{I}_c_sr_fall", dmg(150), 12.5, cone=40, vradius=5, rmin=2.5))
     out.append(skill(f"{I}_c_sr", "sr", [f"{I}_c_sr_fx", "DELAY 20", f"{I}_c_sr_rain", "DELAY 8", f"{I}_c_sr_rain",
                                           "DELAY 8", f"{I}_c_sr_rain", "DELAY 6", f"{I}_c_sr_fall"],
                      "초승 쉬프트+우클릭 (궁극): 월하참 - 하늘의 초승달에서 초승달 칼날이 쏟아짐"))
@@ -418,28 +418,28 @@ def half_phase():
     fx = ""
     fronts = []
     for k, (uu, vv) in enumerate([(X, tilt(40, 1)), (X, tilt(40, -1)), (X, Z), (X, Y)]):
-        part, front = hq_cut(sl, 3 * k, "half", vv, 100, -100, r=2.7, ticks=3, thick=0.6, C=(0.0, 1.3, 0.0), u=uu,
+        part, front = hq_cut(sl, 3 * k, "half", vv, 100, -100, r=3.4, ticks=3, thick=0.7, C=(0.0, 1.3, 0.0), u=uu,
                              chord=True, windup=(k == 0))
         fx += part
         fronts.append(front)
         fx += sound(sl(), "entity.player.attack.sweep", 0.8, round(1.0 + 0.1 * k, 2), delay=3 * k)
     fx += eq(sl(), "0.3+0.4*t/12", "1.35+1.0*t/12", "0.45", 3, 4, delay=12, particle="end_rod")
-    fx += half_moon(sl, 17, (4.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=4.5, a0=40, a1=-90, ticks=4, thick=1.2,
+    fx += half_moon(sl, 17, (5.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=5.8, a0=40, a1=-90, ticks=4, thick=1.4,
                     chord=False, pal=pal)
-    fx += half_moon(sl, 19, (4.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=4.2, a0=40, a1=-90, ticks=4, thick=0.6,
+    fx += half_moon(sl, 19, (5.0, 0.15, 0.0), Y, (-1.0, 0.0, 0.0), r=5.5, a0=40, a1=-90, ticks=4, thick=0.7,
                     chord=False, white=False, pal=("8FC4F0", "B8DCF8", "E2F2FF"))
-    fx += eq(sl(), "-0.5+9*t/59", "0.15", "0", 60, delay=21, particle="end_rod")
-    fx += eq(sl(), "-0.5+9*t/59", "0.2", "0.25*sin(9*t)", 60, delay=21, color=pal[0])
-    fx += eq(sl(), "1+1.5*floor(t/6)", "0.3+0.4*sin(2.1*t)", "0.8*sin(3.7*t)", 6, 6, delay=22, particle="cloud")
-    fx += eq(sl(), "1+1.5*floor(t/1)", "0.4", "0", 1, 6, delay=22, particle="explosion_normal")
-    fx += eq(sl(), "4+3*sin(2.39996*t)", "0.5+2.5*abs(cos(1.7*t))", "3*cos(2.39996*t)", 40, delay=23,
+    fx += eq(sl(), "-0.5+13*t/79", "0.15", "0", 80, delay=21, particle="end_rod")
+    fx += eq(sl(), "-0.5+13*t/79", "0.2", "0.3*sin(9*t)", 80, delay=21, color=pal[0])
+    fx += eq(sl(), "1+1.5*floor(t/6)", "0.3+0.4*sin(2.1*t)", "0.9*sin(3.7*t)", 6, 8, delay=22, particle="cloud")
+    fx += eq(sl(), "1+1.5*floor(t/1)", "0.4", "0", 1, 8, delay=22, particle="explosion_normal")
+    fx += eq(sl(), "5.5+4*sin(2.39996*t)", "0.5+3*abs(cos(1.7*t))", "4*cos(2.39996*t)", 50, delay=23,
              particle="fireworks_spark")
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.6, delay=17)
     fx += sound(sl(), "entity.generic.explode", 0.8, 1.1, delay=21)
     fx += sound(sl(), "entity.lightning.impact", 0.6, 1.5, delay=21)
     out.append(fx_spell(f"{I}_h_sr_fx", fx))
-    out.append(area(f"{I}_h_sr_wrap", dmg(50), HIT["half"], cone=90))
-    out.append(area(f"{I}_h_sr_split", dmg(160), 10, cone=20, vradius=4))
+    out.append(area(f"{I}_h_sr_wrap", dmg(50), 4.2, cone=90))
+    out.append(area(f"{I}_h_sr_split", dmg(160), 13, cone=25, vradius=5))
     out.append(skill(f"{I}_h_sr", "sr", seq([(0, f"{I}_h_sr_fx")] + [(t, f"{I}_h_sr_wrap") for t in fronts]
                                              + [(21, f"{I}_h_sr_split")]),
                      "반월 쉬프트+우클릭 (궁극): 반달 휘감기 -> 거대 반달 내려베기"))
@@ -585,29 +585,29 @@ def full_phase():
 
     # ---- sneak + right (ultimate): 낙월 - a full moon rises over the field ahead and falls with the cut
     sl = Slots()
-    M = (8.0, 9.0, 0.0)
+    M = (10.0, 10.0, 0.0)
     fx = windup(sl, 0, ticks=12)
     for k in range(4):
         fx += sound(sl(), "block.note.harp", 0.6, round(0.5 + 0.15 * k, 2), delay=4 * k)
     for k in range(3):
-        fx += moon_disc(sl, 6 + 4 * k, M, Y, Z, 2.4 + 0.6 * k, N=120 + 30 * k)
+        fx += moon_disc(sl, 6 + 4 * k, M, Y, Z, 3.0 + 0.8 * k, N=140 + 40 * k)
     fx += sound(sl(), "block.end_portal.spawn", 0.5, 1.4, delay=6)
-    fx += half_moon(sl, 18, (3.5, 0.2, 0.0), Y, (-1.0, 0.0, 0.0), r=5.5, a0=45, a1=-90, ticks=4, thick=1.5,
+    fx += half_moon(sl, 18, (4.5, 0.2, 0.0), Y, (-1.0, 0.0, 0.0), r=6.8, a0=45, a1=-90, ticks=4, thick=1.7,
                     chord=False, pal=WHITE)
-    mr = 48
-    fx += eq(sl(), "8.0", f"(9.0-8.8*(floor(t/{mr})/9)^1.6)+3.6*sin(6.2832*t/{mr})", f"3.6*cos(6.2832*t/{mr})", 2 * mr, 5,
+    mr = 60
+    fx += eq(sl(), "10.0", f"(10.0-9.8*(floor(t/{mr})/9)^1.6)+4.6*sin(6.2832*t/{mr})", f"4.6*cos(6.2832*t/{mr})", 2 * mr, 5,
              delay=20, particle="end_rod")
-    fx += eq(sl(), "8.0", "(9.0-8.8*(floor(t/12)/9)^1.6)+3.8*sin(0.5236*t)+0.6", "3.8*cos(0.5236*t)", 24, 5,
+    fx += eq(sl(), "10.0", "(10.0-9.8*(floor(t/12)/9)^1.6)+4.8*sin(0.5236*t)+0.6", "4.8*cos(0.5236*t)", 24, 5,
              delay=20, particle="fireworks_spark")
-    fx += moon_disc(sl, 25, (8.0, 0.12, 0.0), X, Z, 5.0, N=220, ticks=3)
-    fx += ground_impact(sl, 25, c=(8.0, 0, 0.0), R=9.0, frames=7, big=True)
-    fx += eq(sl(), "8+5*sin(2.39996*t)", "0.5+4*abs(cos(1.7*t))", "5*cos(2.39996*t)", 60, delay=26,
+    fx += moon_disc(sl, 25, (10.0, 0.12, 0.0), X, Z, 6.5, N=300, ticks=3)
+    fx += ground_impact(sl, 25, c=(10.0, 0, 0.0), R=12.0, frames=7, big=True)
+    fx += eq(sl(), "10+6.5*sin(2.39996*t)", "0.5+4.5*abs(cos(1.7*t))", "6.5*cos(2.39996*t)", 80, delay=26,
              particle="fireworks_spark")
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 0.5, delay=18)
     fx += sound(sl(), "entity.generic.explode", 1.0, 0.6, delay=25)
     fx += sound(sl(), "entity.lightning.thunder", 0.6, 1.2, delay=25)
     out.append(fx_spell(f"{I}_f_sr_fx", fx))
-    out.append(area(f"{I}_f_sr_area", dmg(220), 13, cone=35, vradius=5))
+    out.append(area(f"{I}_f_sr_area", dmg(220), 17, cone=40, vradius=6))
     out.append(skill(f"{I}_f_sr", "sr", [f"{I}_f_sr_fx", "DELAY 25", f"{I}_f_sr_area"],
                      "만월 쉬프트+우클릭 (궁극): 낙월 - 떠오른 보름달이 베기와 함께 떨어짐"))
 
@@ -774,7 +774,7 @@ def new_phase():
     # ---- sneak + right (ultimate): 삭야 - darkness falls, the blade crosses the ring sixteen times in
     #      two overlapping stars (one tick each), hits land all the while, then every path flashes white
     sl = Slots()
-    R = 6.0
+    R = 8.0
     fx = eq(sl(), f"{R}*sqrt((t+0.5)/40)*cos(2.39996*t)", "0.3+0.6*sin(1.3*t)", f"{R}*sqrt((t+0.5)/40)*sin(2.39996*t)",
             40, 2, period=3, delay=0, particle="smoke_large", orient=False)
     fx += eq(sl(), f"{R}*cos(6.2832*t/72)", "0.12", f"{R}*sin(6.2832*t/72)", 72, delay=0, color=pal[0], orient=False)
