@@ -275,15 +275,15 @@ def half_phase():
     out.append(area(f"{I}_h_r_area", dmg(90), 4.2, cone=100))
     out.append(skill(f"{I}_h_r", "r", [f"{I}_h_r_fx", "DELAY 4", f"{I}_h_r_area"], "반월 우클릭: 반원 대베기"))
 
-    # ---- sneak + left: a tilted full spin - upper half white, lower half light blue (a half-lit moon)
+    # ---- sneak + left: a level full spin - the front half (where the blade passes the enemy, the lit side)
+    #      white, the back half light blue (the shadow side); the dividing line runs left-right through the
+    #      body, so the lit half moon sits squarely in front of the player
     sl = Slots()
-    vt = tilt(25, 1)
-    fx = half_moon(sl, 0, (0.0, 1.2, 0.0), X, vt, r=3.0, a0=0, a1=180, ticks=4, thick=0.7, chord=False, pal=pal)
-    fx += half_moon(sl, 4, (0.0, 1.2, 0.0), X, vt, r=3.0, a0=180, a1=360, ticks=4, thick=0.7, chord=False, white=False,
+    fx = half_moon(sl, 0, (0.0, 1.2, 0.0), X, Z, r=3.0, a0=90, a1=-90, ticks=4, thick=0.7, chord=False, pal=pal)
+    fx += half_moon(sl, 4, (0.0, 1.2, 0.0), X, Z, r=3.0, a0=-90, a1=-270, ticks=4, thick=0.7, chord=False, white=False,
                     pal=(BLUE["crescent"][0], BLUE["crescent"][1], BLUE["half"][0]))
-    fx += eq(sl(), "-3+6*t/39", "1.2", "0", 40, delay=8, particle="end_rod")
-    fx += eq(sl(), "3.0*cos(0.5236*t)", "1.2+3.0*sin(0.5236*t)*0.42", "3.0*sin(0.5236*t)*0.9", 12, delay=8,
-             particle="sweep_attack")
+    fx += eq(sl(), "0", "1.2", "-3+6*t/39", 40, delay=8, particle="end_rod")
+    fx += eq(sl(), "3.0*cos(0.5236*t)", "1.2", "3.0*sin(0.5236*t)", 12, delay=8, particle="sweep_attack", orient=False)
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.0)
     fx += sound(sl(), "entity.player.attack.sweep", 1.0, 1.2, delay=4)
     fx += sound(sl(), "block.note.chime", 0.6, 1.3, delay=8)
