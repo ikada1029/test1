@@ -47,6 +47,15 @@ python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
 python3 tools/gen_crossblade.py MagicSpells/spells-crossblade.yml
 ```
 
+## gen_moonblade.py / moonfx.py — 월광검 생성
+
+`MagicSpells/spells-moonblade.yml` 전체를 만듭니다. 이펙트 부품(초승달 검기, 반달 베기, 나선 비행, 달 아이콘 등)은 `moonfx.py` 에 있습니다.
+위상은 하나씩 추가하며, `BUILT` 에 없는 위상의 입력은 액션바에 '준비 중'을 띄웁니다. 쿨타임은 `CD`(0.25초 단위)에서 바꿉니다.
+
+```
+python3 tools/gen_moonblade.py MagicSpells/spells-moonblade.yml
+```
+
 ## animate.py — GIF 미리보기
 
 스펠 파일의 이펙트를 틱 단위(지연, 반복 횟수, 반복 간격)로 재생해 3인칭 시점 GIF 로 저장합니다.

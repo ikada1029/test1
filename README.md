@@ -12,6 +12,7 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 | `MagicSpells/spells-holdaura.yml` | 다이아몬드 검을 들고 있으면 발밑에 화염 원 파티클 |
 | `MagicSpells/spells-luna-aura.yml` | 매직 아이템 "루나"(predefined-items)를 들고 있으면 달빛 원 파티클 |
 | `MagicSpells/spells-grandiflora.yml` | 화검 그란디플로라: 연주황→하양 꽃잎 테마, 5입력 스킬 + 오라 |
+| `MagicSpells/spells-moonblade.yml` | 월광검(가칭): F 로 초승·반월·만월·삭 위상을 바꾸면 모든 입력이 바뀜. 위상별로 반영 중 (현재: 초승) |
 | `MagicSpells/spells-crossblade.yml` | 십자검(가칭): 한 손 검. 3차원 베기 잔상이 겹쳐 X, +, 米 십자를 이루는 우클릭 5연격 |
 | `MagicSpells/spells-dualblade.yml` | 쌍검(가칭): 공간 곳곳에 십자를 새기는 우클릭 5연격, 5타 후 5초 재사용 대기 |
 | `MagicSpells/spells-input-template.yml` | 매직 아이템 하나에 우클릭 / 쉬프트+우클릭 / 쉬프트+좌클릭 / 쉬프트 두 번 / F 입력을 연결하는 템플릿 |
