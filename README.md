@@ -31,3 +31,4 @@ MagicSpells 3.5 실험용 스펠 모음 (Spigot 1.12.2).
 
 ## 보조 도구
 `tools/` 에 이펙트 생성 스크립트와 GIF 미리보기 도구가 있습니다. 사용법은 `tools/README.md` 를 보세요.
+월광검의 모든 이펙트 미리보기 GIF 는 [`previews/moonblade/`](previews/moonblade/README.md) 에 있습니다.

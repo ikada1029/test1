@@ -17,11 +17,14 @@ NS = {"sin": math.sin, "cos": math.cos, "abs": abs, "floor": math.floor, "sqrt":
 
 # approximate 1.12 lifetimes (ticks) and sizes (blocks)
 LIFE = {"redstone": (10, 24), "end_rod": (40, 60), "flame": (8, 18), "sweep_attack": (4, 4),
-        "explosion_normal": (8, 14), "explosion_large": (8, 10)}
+        "explosion_normal": (8, 14), "explosion_large": (8, 10), "fireworks_spark": (20, 30),
+        "cloud": (12, 20), "lava": (16, 24), "crit": (6, 10), "crit_magic": (8, 14), "smoke_large": (24, 36)}
 SIZE = {"redstone": 0.11, "end_rod": 0.09, "flame": 0.1, "sweep_attack": 1.0,
-        "explosion_normal": 0.6, "explosion_large": 1.6}
+        "explosion_normal": 0.6, "explosion_large": 1.6, "fireworks_spark": 0.08, "cloud": 0.45,
+        "lava": 0.14, "crit": 0.08, "crit_magic": 0.09, "smoke_large": 0.55}
 
 W, H = 640, 400
+GROUND, SKY = (52, 92, 40), (120, 165, 230)   # override for night scenes
 FONT = None
 for fp in ("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",):
     try:
@@ -34,8 +37,11 @@ def ev(expr, t):
     return eval(expr.replace("^", "**"), dict(NS, t=t))
 
 
-def emissions(spell, start, origin=(0.0, 0.0, 0.0)):
-    """Yield (tick, x, y, z, particle, color) for every particle a spell's effects emit."""
+def emissions(spell, start, origin=(0.0, 0.0, 0.0), yaw=0.0):
+    """Yield (tick, x, y, z, particle, color) for every particle a spell's effects emit. `yaw` (degrees)
+    turns the caster: 0 faces +x, 90 faces +z; effects with orient: true turn with the caster."""
+    fa = math.radians(yaw)
+    cf, sf = math.cos(fa), math.sin(fa)
     rnd = random.Random(hash(spell) & 0xFFFF)
     for e in SPELLS[spell].get("effects", {}).values():
         if "effectlib" not in e:  # sounds etc.
@@ -62,6 +68,8 @@ def emissions(spell, start, origin=(0.0, 0.0, 0.0)):
                     x, y, z = rr * math.cos(a), r * u, rr * math.sin(a)
                 if y + hoff + origin[1] < 0:  # below the ground: hidden in game
                     continue
+                if yaw and c.get("orient", False):   # local forward x / right z -> world
+                    x, z = x * cf - z * sf, x * sf + z * cf
                 yield tick, x + origin[0], y + hoff + origin[1], z + origin[2], p, col
 
 
@@ -96,31 +104,36 @@ def ground(dr, proj):
                 dr.line([pa[:2], pb[:2]], fill=(70, 112, 56), width=1)
 
 
-def player(dr, proj, pos):
+def player(dr, proj, pos, color=(80, 140, 255)):
     x, _, z = pos
     pts = [proj(x, 0, z), proj(x, 1.8, z)]
     if all(pts):
         w = max(3, int(0.3 * pts[0][3]))
         # outline only, so the player does not hide the effect behind it
-        dr.rectangle([pts[1][0] - w, pts[1][1], pts[0][0] + w, pts[0][1]], outline=(80, 140, 255), width=2)
+        x0, x1 = sorted((pts[1][0] - w, pts[0][0] + w))
+        y0, y1 = sorted((pts[1][1], pts[0][1]))
+        dr.rectangle([x0, y0, x1, max(y1, y0 + 2)], outline=color, width=2)
         dr.line([(pts[1][0] - w, pts[1][1] + w * 1.6), (pts[0][0] + w, pts[1][1] + w * 1.6)],
-                fill=(80, 140, 255), width=2)
+                fill=color, width=2)
 
 
-def render(title, timeline, ticks, cam=(-6.5, 3.8, 0.0), look=(3.0, 0.8, 0.0), player_path=None):
-    """timeline: list of (spell, start_tick, origin)."""
+def render(title, timeline, ticks, cam=(-6.5, 3.8, 0.0), look=(3.0, 0.8, 0.0), player_path=None, targets=()):
+    """timeline: list of (spell, start_tick, origin) or (spell, start_tick, origin, yaw_degrees).
+    player_path(tick) -> feet position of the player (blue); targets: fixed positions of dummies (red)."""
     rnd = random.Random(7)
     parts = []
-    for spell, start, origin in timeline:
-        for tick, x, y, z, p, col in emissions(spell, start, origin):
+    for entry in timeline:
+        spell, start, origin = entry[:3]
+        yaw = entry[3] if len(entry) > 3 else 0.0
+        for tick, x, y, z, p, col in emissions(spell, start, origin, yaw):
             lo, hi = LIFE.get(p, (10, 20))
             parts.append((tick, tick + rnd.randint(lo, hi), x, y, z, p, col))
     proj = camera(cam, look)
     frames = []
     for now in range(ticks):
-        im = Image.new("RGB", (W, H), (52, 92, 40))
+        im = Image.new("RGB", (W, H), GROUND)
         dr = ImageDraw.Draw(im)
-        dr.rectangle([0, 0, W, int(H * 0.28)], fill=(120, 165, 230))
+        dr.rectangle([0, 0, W, int(H * 0.28)], fill=SKY)
         ground(dr, proj)
         alive = []
         for born, die, x, y, z, p, col in parts:
@@ -137,6 +150,8 @@ def render(title, timeline, ticks, cam=(-6.5, 3.8, 0.0), look=(3.0, 0.8, 0.0), p
                     alive.append((q, p, col, (now - born) / max(1, die - born)))
         ppos = player_path(now) if player_path else (0, 0, 0)
         pp = proj(*ppos)
+        for tpos in targets:
+            player(dr, proj, tpos, color=(230, 80, 80))
         drawn_player = False
         for q, p, col, life in sorted(alive, key=lambda a: -a[0][2]):
             if not drawn_player and pp and q[2] < pp[2]:
@@ -151,7 +166,9 @@ def render(title, timeline, ticks, cam=(-6.5, 3.8, 0.0), look=(3.0, 0.8, 0.0), p
                 g = int(235 - 90 * life)
                 dr.ellipse([sx - s / 2, sy - s / 2, sx + s / 2, sy + s / 2], fill=(g, g, g))
             else:
-                fill = {"end_rod": "#FFFFFF", "flame": "#FFC040"}.get(p, col)
+                fill = {"end_rod": "#FFFFFF", "flame": "#FFC040", "fireworks_spark": "#FFF6E0",
+                        "cloud": "#E8E8E8", "lava": "#FF7A20", "crit": "#FFF0B0",
+                        "crit_magic": "#7FE8FF", "smoke_large": "#2A2E3A"}.get(p, col)
                 dr.rectangle([sx - s / 2, sy - s / 2, sx + s / 2, sy + s / 2], fill=fill)
         if not drawn_player:
             player(dr, proj, ppos)

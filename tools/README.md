@@ -67,3 +67,16 @@ python3 tools/animate.py MagicSpells/spells-grandiflora.yml out.gif <스킬>
 
 `<스킬>`: 그란디플로라 `slash`, `bloom`, `flurry`, `veil`, `petalfall`, `aura` / 쌍검 `dual_combo` / 십자검 `cross_combo` (파일 인자도 해당 무기 파일로)
 (새 스킬은 파일 아래쪽 `SKILLS` 에 스펠 이름과 시작 틱, 카메라 위치를 추가)
+
+`render(...)` 는 타임라인 항목에 네 번째 값으로 시전자 방향(yaw, 도)을 받고, `player_path`(틱 → 플레이어 위치)와
+`targets`(대상 위치, 빨간 윤곽)로 이동과 대상을 함께 그릴 수 있습니다.
+
+## preview_moonblade.py — 월광검 GIF 전체 렌더링
+
+월광검의 모든 입력(위상 전환, 네 위상 × 좌클릭·우클릭·쉬프트+좌·쉬프트+우·쉬프트 두 번)을 `previews/moonblade/` 에 GIF 로 만듭니다.
+결과는 `previews/moonblade/README.md` 에서 한눈에 볼 수 있습니다.
+
+```
+python3 tools/preview_moonblade.py                      # 전부
+python3 tools/preview_moonblade.py MagicSpells/spells-moonblade.yml previews/moonblade full_l new_r   # 일부만
+```
