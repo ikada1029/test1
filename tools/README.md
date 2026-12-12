@@ -47,13 +47,14 @@ python3 tools/gen_dualblade.py MagicSpells/spells-dualblade.yml
 python3 tools/gen_crossblade.py MagicSpells/spells-crossblade.yml
 ```
 
-## gen_moonblade.py / moonfx.py — 월광검 생성
+## gen_moonblade.py / moonfx.py — 단월검 생성
 
 `MagicSpells/spells-moonblade.yml` 전체를 만듭니다. 이펙트 부품(초승달 검기, 반달 베기, 나선 비행, 달 아이콘 등)은 `moonfx.py` 에 있습니다.
 위상은 하나씩 추가하며, `BUILT` 에 없는 위상의 입력은 액션바에 '준비 중'을 띄웁니다. 쿨타임은 `CD`(0.25초 단위)에서 바꿉니다.
 
 ```
 python3 tools/gen_moonblade.py MagicSpells/spells-moonblade.yml
+python3 tools/verify_moonblade.py  # PyYAML 필요
 ```
 
 ## animate.py — GIF 미리보기
@@ -71,9 +72,9 @@ python3 tools/animate.py MagicSpells/spells-grandiflora.yml out.gif <스킬>
 `render(...)` 는 타임라인 항목에 네 번째 값으로 시전자 방향(yaw, 도)을 받고, `player_path`(틱 → 플레이어 위치)와
 `targets`(대상 위치, 빨간 윤곽)로 이동과 대상을 함께 그릴 수 있습니다.
 
-## preview_moonblade.py — 월광검 GIF 전체 렌더링
+## preview_moonblade.py — 단월검 GIF 전체 렌더링
 
-월광검의 모든 입력(위상 전환, 네 위상 × 좌클릭·우클릭·쉬프트+좌·쉬프트+우·쉬프트 두 번)을 `previews/moonblade/` 에 GIF 로 만듭니다.
+단월검의 모든 입력(위상 전환, 개기월식, 단월 및 네 위상 × 좌클릭·우클릭·쉬프트+좌·쉬프트+우·쉬프트 두 번)을 `previews/moonblade/` 에 GIF 로 만듭니다.
 결과는 `previews/moonblade/README.md` 에서 한눈에 볼 수 있습니다.
 
 ```

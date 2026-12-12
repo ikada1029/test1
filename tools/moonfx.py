@@ -49,15 +49,6 @@ class Slots:
         self.n += k
         return s
 
-def _n(v):
-    m = math.sqrt(sum(c * c for c in v))
-    return tuple(c / m for c in v)
-
-def _x(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-# per phase: (inner deep, mid, outer light) blue tones; edges are white
 BLUE = {"crescent": ("2F7FE8", "4FB4FF", "9FD8FF"),
         "half": ("6FB8FF", "A8D8FF", "DDF0FF"),
         "new": ("1E3FC8", "2E5BFF", "4F86FF")}
@@ -66,53 +57,6 @@ SPACING = 0.15             # target gap between neighbouring points along a cres
 K = {"crescent": 0.55, "half": 0.0, "full": -1.0, "new": 1.0}   # moon-icon terminator per phase
 X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
 
-
-def tilt(deg, side=1):
-    """Unit vector up-and-to-the-side at `deg` above horizontal (side +1 = right, -1 = left)."""
-    r = math.radians(deg)
-    return (0.0, math.sin(r), side * math.cos(r))
-
-def crescent(sl, delay, O=(0.0, 1.3, 0.0), d=(1.0, 0.0, 0.0), D0=1.0, speed=1.6, frames=6,
-             Rw=1.6, span=65, thick=0.45, roll=12, period=1, pal=BLUE["crescent"], per=12,
-             crit=True, edge=True, sub=2):
-    """A crescent-moon blade wave flying from O along d: convex side forward, horn tips swept
-    back; strands from the bright outer edge to the deep-blue inner edge. Each tick it is drawn
-    `sub` times at evenly spaced positions between this tick and the next, so the trail is one
-    continuous smear that fades as the dust shrinks (no comb of separate copies). The edge uses
-    short-lived fireworks sparks instead of end_rod so the trail does not linger for seconds."""
-    f = _n(d)
-    s = _n(_x(f, (0.0, 1.0, 0.0))) if abs(f[1]) < 0.95 else (0.0, 0.0, 1.0)   # straight down: side = +z
-    u = _x(s, f)
-    r_ = math.radians(roll)
-    sd = tuple(s[i] * math.cos(r_) + u[i] * math.sin(r_) for i in range(3))
-    Phi = math.radians(span)
-    per = max(per, int(2 * Rw * Phi / SPACING))          # keep about SPACING blocks between points
-    blk = per * sub
-    tau = f"floor(t/{blk})"
-    q = f"floor((t-{blk}*{tau})/{per})"
-    j = f"(t-{blk}*{tau}-{per}*{q})"
-    ph = f"({round(Phi, 4)}*({j}/{per - 1}*2-1))"
-    taper = f"cos(1.5708*({j}/{per - 1}*2-1))"
-    D = f"({D0}+{speed}*({tau}+{q}/{sub}))"
-    out = ""
-    strands = [(-1.0, dict(color=pal[0])), (-0.4, dict(color=pal[2]))]
-    if edge:
-        strands.append((0.0, dict(particle="fireworks_spark")))
-    for off, kw in strands:
-        r = f"({Rw}+{off}*{thick}*{taper})"
-        lx = f"({r}*cos({ph})-{Rw})"
-        ly = f"({r}*sin({ph}))"
-        x = f"{round(O[0], 3)}+{round(f[0], 4)}*({D}+{lx})+{round(sd[0], 4)}*{ly}"
-        y = f"{round(O[1], 3)}+{round(f[1], 4)}*({D}+{lx})+{round(sd[1], 4)}*{ly}"
-        z = f"{round(O[2], 3)}+{round(f[2], 4)}*({D}+{lx})+{round(sd[2], 4)}*{ly}"
-        out += eq(sl(), x, y, z, blk, frames, period=period, delay=delay, **kw)
-    if crit:   # glitter shed behind the wave
-        D1 = f"({D0}+{speed}*floor(t/4))"
-        x = f"{round(O[0], 3)}+{round(f[0], 4)}*({D1}-0.4-0.6*sin(3.1*t))+{round(sd[0], 4)}*{Rw}*0.8*sin(2.3*t)"
-        y = f"{round(O[1], 3)}+{round(f[1], 4)}*({D1}-0.4)+{round(sd[1], 4)}*{Rw}*0.8*sin(2.3*t)+0.2*cos(4.1*t)"
-        z = f"{round(O[2], 3)}+{round(f[2], 4)}*({D1}-0.4-0.6*sin(3.1*t))+{round(sd[2], 4)}*{Rw}*0.8*sin(2.3*t)"
-        out += eq(sl(), x, y, z, 4, frames, period=period, delay=delay, particle="crit_magic")
-    return out
 
 def moon_icon(sl, delay, k0, k1, frames=6, c=(2.2, 2.1, 0.0), R=0.45, pal=BLUE["half"], rows=9, m=6):
     """The moon disc in the plane facing the player, its terminator sliding from k0 to k1
@@ -139,431 +83,425 @@ def moon_icon(sl, delay, k0, k1, frames=6, c=(2.2, 2.1, 0.0), R=0.45, pal=BLUE["
               delay=delay + frames - 1, color=pal[2])
     return out
 
-def phase_wash(sl, delay, pal, white):
-    """A ring of the new phase's colour rising around the feet, with crit_magic glitter."""
-    out = eq(sl(), "1.2*cos(0.2618*t)", "0.15+0.25*floor(t/24)", "1.2*sin(0.2618*t)", 24, 4, delay=delay,
-             orient=False, **(dict(particle="end_rod") if white else dict(color=pal[1])))
-    out += eq(sl(), "1.0*cos(2.4*t)", "0.3+0.5*floor(t/6)", "1.0*sin(2.4*t)", 6, 4, delay=delay + 1,
-              particle="crit_magic", orient=False)
-    return out
+# Coordinates are relative to the cast: +x forward, +y up, +z right.
+PALETTES = dict(c=("2060C5","4DCFFF","E1FFFF"), h=("3B89C8","9AEAFF","FFFFFF"),
+                f=("95B4D8","DCEBFF","FFFFFF"), n=("3434C1","7C93FF","E2EBFF"))
 
-def spiral_flight(sl, delay, th0, frames=18, sub=1, r0=0.8, r1=8.0, sweep=4.2, h0=1.2, h1=2.6,
-                  turns=3.0, Rw=0.85, span=70, thick=0.32, pal=BLUE["crescent"]):
-    """One spinning crescent flying outward along a spiral arm: radius r0 -> r1 while its angle
-    goes th0 -> th0 + sweep (rad), rising gently from h0 to h1 (a shallow whirl)."""
-    Phi = math.radians(span)
-    per = max(10, int(2 * Rw * Phi / SPACING))
-    blk = per * sub
-    tau = f"floor(t/{blk})"
-    q = f"floor((t-{blk}*{tau})/{per})"
-    j = f"(t-{blk}*{tau}-{per}*{q})"
-    sp = f"(({tau}+{q}/{sub})/{frames})"
-    rr = f"({r0}+{round(r1 - r0, 3)}*{sp})"
-    th = f"({round(th0, 4)}+{sweep}*{sp})"
-    cy = f"({h0}+{round(h1 - h0, 3)}*{sp}^2)"
-    psi = f"({round(6.2832 * turns, 4)}*{sp})"
-    ph = f"({round(Phi, 4)}*({j}/{per - 1}*2-1))"
-    taper = f"cos(1.5708*({j}/{per - 1}*2-1))"
-    out = ""
-    for off, kw in ((-0.7, dict(color=pal[1])), (0.0, dict(particle="fireworks_spark"))):
-        r = f"({Rw}+{off}*{thick}*{taper})"
-        lx = f"({r}*cos({ph})-{Rw})"
-        ly = f"({r}*sin({ph}))"
-        x = f"{rr}*cos({th})+{lx}*cos({psi})-{ly}*sin({psi})"
-        z = f"{rr}*sin({th})+{lx}*sin({psi})+{ly}*cos({psi})"
-        out += eq(sl(), x, cy, z, blk, frames, delay=delay, orient=False, **kw)
-    # deep-blue underglow along the arm
-    sp2 = f"(floor(t/2)/{frames})"
-    out += eq(sl(), f"({r0}+{round(r1 - r0, 3)}*{sp2})*cos({round(th0, 4)}+{sweep}*{sp2})+0.2*sin(3*t)",
-              f"({h0}+{round(h1 - h0, 3)}*{sp2}^2)-0.15",
-              f"({r0}+{round(r1 - r0, 3)}*{sp2})*sin({round(th0, 4)}+{sweep}*{sp2})+0.2*cos(3*t)",
-              2, frames, delay=delay, color=pal[0], orient=False)
-    out += eq(sl(), f"({r0}+{round(r1 - r0, 3)}*{sp2})*cos({round(th0, 4)}+{sweep}*{sp2})",
-              f"({h0}+{round(h1 - h0, 3)}*{sp2}^2)+0.3*sin(4.1*t)",
-              f"({r0}+{round(r1 - r0, 3)}*{sp2})*sin({round(th0, 4)}+{sweep}*{sp2})", 1, frames, delay=delay,
-              particle="crit_magic", orient=False)
-    return out
+class Stroke:
+    """One cast-local timeline. @ is distance along the stroke, from 0 to 1."""
+    def __init__(self, tag):
+        self.sl=Slots()
+        self.tag=tag
+        self.p=PALETTES[tag]
+        self.fx=""
 
-def half_moon(sl, delay, C, u, v, r=2.0, a0=90, a1=-90, ticks=3, thick=0.5, chord=True, white=True,
-              pal=BLUE["half"], chord_delay=None, smooth=True, tip_pow=0.7):
-    """A half-moon cut around C in the plane (u, v), blade sweeping from angle a0 to a1
-    (0 = u, 90 = v; points C + r*(cos a * u + sin a * v)).
-    smooth=True (default): eased sweep (fast start, slowing finish), needle-thin tips with a full
-    middle, a thin follow-through running 15 % past the end, a delayed faint afterglow and glitter
-    drifting along the arc, and the closing diameter drawn on from the end back to the start."""
-    u, v = _n(u), _n(v)
-    A0, A1 = math.radians(a0), math.radians(a1)
-    n = ticks * max(14, int(r * abs(A1 - A0) / SPACING / ticks))
-    if smooth:
-        n *= 2                                          # two sub-steps per tick: the arc grows evenly
-    s_ = f"(t/{n})"
-    e_ = f"(1-(1-{s_})^2)" if smooth else s_         # ease-out: fast start, slow finish
-    ang = f"({round(A0, 4)}+{round(A1 - A0, 4)}*{e_})"
-    taper = f"(sin(3.1416*{s_})^{tip_pow})" if smooth else f"(0.35+0.65*sin(3.1416*{s_}))"
+    def path(self,d,n,ticks,c,x,y,z):
+        per=max(2,math.ceil(n/ticks))
+        axes=[str(v).replace('@',f'(t/{per*ticks-1})') for v in (x,y,z)]
+        kw=dict(color=self.p[c]) if isinstance(c,int) else dict(particle=c)
+        self.fx+=eq(self.sl(),*axes,per,ticks,delay=d,**kw)
 
-    def pt(rad, a):
-        return [f"{round(C[i], 3)}+{rad}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
-    out = ""
-    styles = [(-1.0, dict(color=pal[0])), (-0.55, dict(color=pal[1])), (-0.15, dict(color=pal[2]))]
-    if white:
-        styles.append((0.1, dict(particle="end_rod")))
-    for off, kw in styles:
-        x, y, z = pt(f"({r}+{off}*{thick}*{taper})", ang)
-        per = n // ticks if "color" in kw else max(4, n // ticks // 3)
-        if "particle" in kw:   # fewer white points: stretch t so the edge still spans the whole arc
-            k_ = n // ticks // per
-            x, y, z = (e.replace("(t/", f"(t*{k_}/") for e in (x, y, z))
-        out += eq(sl(), x, y, z, per, ticks, delay=delay, **kw)
-    if smooth:
-        # follow-through: a thin light strand continuing 15 % past the end, over 2 ticks
-        ext = (A1 - A0) * 0.15
-        m = max(8, int(r * abs(ext) / SPACING))
-        ang2 = f"({round(A1, 4)}+{round(ext, 4)}*(1-(1-t/{m})^2))"
-        x, y, z = pt(f"({r}-{round(0.3 * thick, 3)}*(1-t/{m}))", ang2)
-        out += eq(sl(), x, y, z, m // 2, 2, delay=delay + ticks, color=pal[2])
-        # afterglow: a faint lagging copy two ticks later, then glitter drifting off the arc
-        m2 = max(10, int(r * abs(A1 - A0) / 0.3))
-        ang3 = f"({round(A0, 4)}+{round(A1 - A0, 4)}*t/{m2})"
-        x, y, z = pt(f"({r}-{round(0.5 * thick, 3)})", ang3)
-        out += eq(sl(), x, y, z, m2, 1, delay=delay + ticks + 1, color=pal[2])
-        ang4 = f"({round(A0, 4)}+{round(A1 - A0, 4)}*abs(sin(2.3*t)))"
-        x, y, z = pt(f"({r}+0.1+0.25*sin(4.7*t))", ang4)
-        y = f"{y}+0.06*floor(t/4)"
-        out += eq(sl(), x, y, z, 4, 5, period=3, delay=delay + ticks, particle="crit_magic")
-    if chord:
-        e0 = [C[i] + r * (u[i] * math.cos(A0) + v[i] * math.sin(A0)) for i in range(3)]
-        e1 = [C[i] + r * (u[i] * math.cos(A1) + v[i] * math.sin(A1)) for i in range(3)]
-        m = max(10, int(math.dist(e0, e1) / SPACING))
-        cd = delay + ticks if chord_delay is None else chord_delay
-        # drawn on from the end of the arc back to its start, over 2 ticks
-        for kw, k in ((dict(color=pal[1]), m), (dict(particle="end_rod"), m // 2)):
-            out += eq(sl(), *[f"{round(e1[i], 3)}+{round(e0[i] - e1[i], 3)}*t/{k - 1}" for i in range(3)],
-                      k // 2 if smooth else k, 2 if smooth else 1, delay=cd, **kw)
-    return out
+    def snd(self,d,kind='sweep',pitch=1.25,volume=.65):
+        name=kind if '.' in kind else 'entity.player.attack.'+kind
+        self.fx+=sound(self.sl(),name,volume,pitch,delay=d)
 
+    def line(self,d,a,b,c=2,ticks=1,n=36):
+        # Long strokes need extra samples even when emitted in a single tick.
+        pitch = .080 if c == 2 else .095 if c == 1 else .115
+        n=max(n,1+math.ceil(math.dist(a,b)/pitch))
+        self.path(d,n,ticks,c,*[f'{round(x,4)}+({round(y-x,4)})*@' for x,y in zip(a,b)])
 
-# ---------------------------------------------------------------- full moon (greatsword)
+    def cut(self,d,r,tilt=0,span=145,ticks=3,w=.42,y=1.25,rev=False,off=0):
+        # An unbroken leading edge and an uneven translucent-looking inner gradient.
+        a=f'({round(math.radians(span),5)}*(@-0.5))' if rev else f'({round(math.radians(span),5)}*(0.5-@))'
+        up,side=round(math.sin(math.radians(tilt)),5),round(math.cos(math.radians(tilt)),5)
+        n=max(40,1+math.ceil(r*math.radians(span)/(.079 if span>=300 else .069)))
+        for col,k,density in ((2,0,1),(1,.33,.82),(0,1,.46)):
+            rad=f'({r}-{round(k*w,3)}*sin(3.14159*@)*(0.55+0.8*@))' if k else str(r)
+            self.path(d,n*density,ticks,col,f'{off}+{rad}*cos({a})',
+                      f'{y}+({up})*{rad}*sin({a})',f'({side})*{rad}*sin({a})')
+        # A narrow, offset light seam fills the gap to the first blue band.
+        if w>=.4 and span<300:
+            band=f'({r}-0.088*sin(3.14159*@))'
+            self.path(d,n*.54,ticks,2,f'{off}+{band}*cos({a})',
+                      f'{y}+({up})*{band}*sin({a})',f'({side})*{band}*sin({a})')
+        if self.tag in 'cf':
+            self.path(d+1,16,2,0,f'{off}+({r}-{w}*(0.7+0.37*sin(t*2.4)))*cos({a})',
+                      f'{y}+({up})*({r}-{w})*sin({a})+0.12*sin(2.1*t)',f'({side})*({r}-{w})*sin({a})')
+        self.snd(d,'sweep',{'c':1.5,'h':1.15,'f':.7,'n':1.82}[self.tag])
 
-def windup(sl, delay, ticks=5, at=(0.2, 1.6, 0.5)):
-    """The greatsword is raised: light runs up the blade and white motes gather to it."""
-    ax, ay, az = at
-    out = eq(sl(), f"{ax}-0.2*t/14", f"{ay}+1.2*t/14", f"{az}", 3, ticks, delay=delay, particle="end_rod")
-    k = f"(1-floor(t/6)/{ticks})"
-    out += eq(sl(), f"{ax}+1.4*{k}*cos(2.4*t)", f"{ay}+0.8+0.9*{k}*sin(1.7*t)", f"{az}+1.4*{k}*sin(2.4*t)", 6, ticks,
-              delay=delay, particle="fireworks_spark")
-    return out
+    def spark(self,d,x,y=1.2,z=0,n=12):
+        self.path(d,n,2,'crit_magic' if self.tag in 'cn' else 'fireworks_spark',
+                  f'{x}+0.75*@',f'{y}+0.7*@*sin(2.4*t)',f'{z}+0.8*@*cos(2.4*t)')
 
-def ground_impact(sl, delay, c=(2.4, 0.0, 0.0), R=3.0, frames=5, big=False):
-    """The ground shakes: a white ring racing out and slowing (two steps per tick), dust puffs
-    rolling out behind it, sparks thrown up, and a flash at the centre."""
-    cx, _, cz = c
-    n = 40
-    steps = frames * 2
-    k = f"(floor(t/{n})/{steps - 1})"
-    rr = f"(0.6+{round(R - 0.6, 3)}*(1-(1-{k})^2))"
-    out = eq(sl(), f"{cx}+{rr}*cos(0.1571*t)", "0.12", f"{cz}+{rr}*sin(0.1571*t)", 2 * n, frames, delay=delay,
-             particle="end_rod")
-    m = 10
-    k2 = f"(floor(t/{m})/{frames - 1})"
-    rr2 = f"(0.5+{round(R - 0.8, 3)}*(1-(1-{k2})^2))"
-    out += eq(sl(), f"{cx}+{rr2}*cos(0.6283*t+0.3*floor(t/{m}))", "0.3", f"{cz}+{rr2}*sin(0.6283*t+0.3*floor(t/{m}))",
-              m, frames, delay=delay + 1, particle="cloud")
-    out += eq(sl(), f"{cx}+0.9*sin(2.39996*t)", "0.4+1.2*abs(sin(1.7*t))", f"{cz}+0.9*cos(2.39996*t)", 16,
-              delay=delay, particle="fireworks_spark")
-    out += eq(sl(), f"{cx}", "0.3", f"{cz}", 2 if big else 1, delay=delay,
-              particle="explosion_large" if big else "explosion_normal")
-    return out
+    def edge(self,d,x=2.3,y=1.2,z=0,length=4,slope=.45,reverse=False):
+        q='(0.5-@)' if reverse else '(@-0.5)'
+        for c,j,n in [(2,0,82),(1,.084,55),(0,.21,32)]:
+            self.path(d,n,2,c,f'{x}+0.28*sin(3.14159*@)',
+                      f'{y}+({slope})*{length}*{q}-{j}*sin(3.14159*@)',f'{z}+{length}*{q}')
+        self.snd(d,'sweep',1.85,.48)
 
-def moon_disc(sl, delay, C, u, v, R, N=150, rim=True, glow=True, ticks=4):
-    """A filled full-moon disc around C in the plane (u, v): Fibonacci-spread white points, a few
-    faint grey-blue 'maria' patches, a bright rim."""
-    u, v = _n(u), _n(v)
-    rr = f"({R}*sqrt((t+0.5)/{N}))"
-    a = "(2.39996*t)"
-    pts = [f"{round(C[i], 3)}+{rr}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
-    N = N // ticks * ticks
-    out = eq(sl(), *pts, N // ticks, ticks, delay=delay, particle="end_rod")      # blooms outward
-    delay = delay + ticks - 1
-    # maria: three soft patches
-    for k, (du, dv, s) in enumerate(((0.25, 0.2, 0.28), (-0.2, 0.3, 0.22), (0.05, -0.3, 0.3))):
-        cc = [C[i] + R * (du * u[i] + dv * v[i]) for i in range(3)]
-        r2 = f"({R * s}*sqrt((t+0.5)/14))"
-        p2 = [f"{round(cc[i], 3)}+{r2}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
-        out += eq(sl(), *p2, 14, delay=delay, color="B8C8E0")
-    if rim:
-        m = max(24, int(2 * math.pi * R / 0.15))
-        m = m // 2 * 2
-        rp = [f"{round(C[i], 3)}+{R * 1.04}*({round(u[i], 4)}*cos(6.2832*t/{m})+{round(v[i], 4)}*sin(6.2832*t/{m}))" for i in range(3)]
-        out += eq(sl(), *rp, m // 2, 2, delay=delay, particle="fireworks_spark" if glow else "end_rod")
-    return out
+    def halo(self,d,x,y,r,vertical=False,color=1,n=86,ticks=3):
+        n=max(n,1+math.ceil(math.tau*r/(.085 if color!=0 else .115)))
+        u=f'{r}*cos(6.28318*@)'
+        self.path(d,n,ticks,color,str(x) if vertical else f'{x}+{u}',
+                  f'{y}+{u}' if vertical else y,f'{r}*sin(6.28318*@)')
 
+    def bolt(self,d,start,end,y=1.25,z=0,wide=1.25,roll=.28,ticks=5):
+        # Only the nose travels the full distance. The two sides bend inward at the tip.
+        for sign in (-1,1):
+            self.path(d,max(44,math.ceil((end-start+1)/.086)),ticks,1,f'{start}+{round(end-start,3)}*@',
+                      f'{y}+({round(sign*roll,3)})*sin(3.14159*@)',
+                      f'{z}+({round(sign*wide*.46,3)})*sin(3.14159*@)')
+        # A traveling white ridge makes the tip legible before the final crescent.
+        self.path(d,math.ceil((end-start)/.072),ticks,2,f'{start}+{round(end-start,3)}*@',y,z)
+        for c,k in [(2,1),(1,1.18),(0,1.39)]:
+            self.path(d+ticks-1,84 if c==2 else 57,1,c,f'{end}-{k}*(2*@-1)^2',
+                      f'{y}+({roll})*(2*@-1)',f'{z}+{wide}*(2*@-1)')
+        self.snd(d,'entity.arrow.shoot',1.65)
+        self.spark(d+ticks-1,end,y,z)
 
-# ---------------------------------------------------------------- new moon (mobility)
+    def quake(self,d,x,r):
+        self.halo(d,x,.12,r,color=2,n=min(210,round(45*r)),ticks=3)
+        self.path(d,48,3,0,f'{x}+{r}*@*cos(2.4*t)','0.12+0.42*sin(t)^2',f'{r}*@*sin(2.4*t)')
+        for j in range(9):
+            a=j*2.39996
+            dx,dz=round(.68*r*math.cos(a),3),round(.68*r*math.sin(a),3)
+            self.line(d+1,(x+dx,.1,dz),(x+dx*1.32,.4+.82*(j%4)/3,dz*1.32),1,2,7)
+        for j in range(6):
+            a=math.pi*j/3+.22
+            self.line(d+1,(x,.15,0),(x+r*.85*math.cos(a),.12,r*.85*math.sin(a)),0,2,15)
+        self.snd(d,'entity.generic.explode',.72,.72)
 
-def afterimage(sl, delay, p, n=26):
-    """An indigo silhouette of the player left at p (feet): a slim column with a head."""
-    x0, _, z0 = p
-    out = eq(sl(), f"{x0}+0.18*sin(2.39996*t)", f"0.1+1.5*t/{n}", f"{z0}+0.18*cos(2.39996*t)", n, delay=delay,
-             color=BLUE["new"][0], orient=True)
-    out += eq(sl(), f"{x0}+0.2*sin(2.39996*t)", f"1.75+0.2*cos(1.7*t)", f"{z0}+0.2*cos(2.39996*t)", 8, delay=delay,
-              color=BLUE["new"][1], orient=True)
-    return out
+    def gather(self,d,x,y,r,ticks):
+        self.path(d,8*ticks,ticks,1,f'{x}+0.18*sin(t)',f'{y}+{r}*(1-@)*cos(2.4*t)',
+                  f'{r}*(1-@)*sin(2.4*t)')
+        self.snd(d,'block.note.chime',.78,.5)
 
-def streak(sl, a, b, delay, ticks=2, n=24, white=True):
-    """A dash streak from a to b (feet level + chest), drawn over `ticks`."""
-    out = ""
-    for hgt, kw, cnt in ((1.0, dict(color=BLUE["new"][1]), n), (0.6, dict(color=BLUE["new"][0]), n),
-                         (1.3, dict(particle="crit_magic"), n // 3)):
-        tot = cnt
-        out += eq(sl(), f"{a[0]}+{round(b[0] - a[0], 3)}*t/{tot - 1}", f"{hgt}",
-                  f"{a[2]}+{round(b[2] - a[2], 3)}*t/{tot - 1}", cnt // ticks, ticks, delay=delay, **kw)
-    if white:
-        out += eq(sl(), f"{a[0]}+{round(b[0] - a[0], 3)}*t/9", "1.2", f"{a[2]}+{round(b[2] - a[2], 3)}*t/9", 10,
-                  delay=delay + ticks, particle="end_rod")
-    return out
+    def seal(self,d,x,y,r):
+        self.halo(d,x,y,r,True,2,112,4)
+        self.halo(d+2,x,y,round(r*.85,3),True,0,80,3)
+        for i in range(4):
+            a=i*math.pi/2
+            self.line(d+3,(x,y+r*.65*math.sin(a),r*.65*math.cos(a)),
+                      (x,y+r*1.3*math.sin(a),r*1.3*math.cos(a)),2,n=15)
+        self.gather(d,x,y,r,6)
 
-def quick_cut(sl, delay, C, v, a0, a1, r=1.8, ticks=2, thick=0.45):
-    """A short, fast cut around C (forward = X) in the plane (X, v)."""
-    return half_moon(sl, delay, C, X, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=False, pal=BLUE["new"],
-                     tip_pow=1.4)
-
-
-# ---------------------------------------------------------------- the quality standard (full-moon left click)
-PHASE_LOOK = {
-    # palette for the main band, palette for the lagging afterimage, wind-up ticks, glint/mote particles,
-    # spark particle at the hit point
-    "full": (WHITE, ("C8DCF5", "DCEAFA", "EEF6FF"), 3, "fireworks_spark", "fireworks_spark"),
-    # the cut itself is white-edged in every phase (the moon's light); blue supports it from underneath,
-    # more and deeper the less of the moon is lit
-    "half": (("7FBFFF", "D6ECFF", "FFFFFF"), ("6FB0F0", "9CCBF5", "C8E2FA"), 2, "fireworks_spark", "fireworks_spark"),
-    "crescent": (("3A86F0", "A6D4FF", "F4FAFF"), ("2F74D8", "4F9BEA", "7FBCF2"), 2, "fireworks_spark", "crit_magic"),
-    "new": (("2442D6", "6A8CF5", "DCE6FF"), ("1A2FA0", "2440C8", "3A5EE0"), 1, "crit_magic", "fireworks_spark"),
-}
-# band thickness relative to what the caller asks (the smaller phases get a fuller band so they carry the
-# same weight as the full moon's wide blade), sweep ticks, and how many blue support bands lie under it
-CUT_THICK = {"full": 1.0, "half": 1.5, "crescent": 1.45, "new": 1.4}
-CUT_TICKS = {"full": 5, "half": 4, "crescent": 4, "new": 3}
-SUPPORT = {"full": 0, "half": 0, "crescent": 1, "new": 2}
-
-
-def windup_phase(sl, delay, phase, ticks=None, at=(0.2, 1.6, 0.5)):
-    """The blade is raised: a light runs up it and motes gather to it, in the phase's colours."""
-    pal, _, wt, mote, _ = PHASE_LOOK[phase]
-    ticks = ticks or wt
-    ax, ay, az = at
-    glint = dict(particle="end_rod") if phase in ("full", "half") else dict(color=pal[2])
-    out = eq(sl(), f"{ax}-0.2*t/{3 * ticks}", f"{ay}+1.0*t/{3 * ticks}", f"{az}", 3, ticks, delay=delay, **glint)
-    k = f"(1-floor(t/6)/{ticks})"
-    out += eq(sl(), f"{ax}+1.2*{k}*cos(2.4*t)", f"{ay}+0.7+0.8*{k}*sin(1.7*t)", f"{az}+1.2*{k}*sin(2.4*t)", 6, ticks,
-              delay=delay, particle=mote)
-    return out
-
-
-def hit_sparks(sl, delay, p, phase, n=14, big=False):
-    """Sparks and glitter bursting where the blade passes the front, with a small ring."""
-    _, _, _, _, spark = PHASE_LOOK[phase]
-    x0, y0, z0 = p
-    out = eq(sl(), f"{x0}+0.5*sin(3.1*t)", f"{y0}+0.7*sin(2.39996*t)", f"{z0}+0.7*cos(2.39996*t)", n, delay=delay,
-             particle=spark)
-    out += eq(sl(), f"{x0}+0.2*sin(5*t)", f"{y0}+(0.25+0.35*floor(t/16))*sin(0.3927*t)",
-              f"{z0}+(0.25+0.35*floor(t/16))*cos(0.3927*t)", 16, 3, delay=delay,
-              **(dict(particle="end_rod") if phase in ("full", "half") else dict(color=PHASE_LOOK[phase][0][2])))
-    if big:
-        out += eq(sl(), f"{x0}", f"{y0}", f"{z0}", 1, delay=delay, particle="explosion_normal")
-    return out
-
-
-def _arc_pt(C, u, v, rad, a):
-    return [f"{round(C[i], 3)}+{rad}*({round(u[i], 4)}*cos({a})+{round(v[i], 4)}*sin({a}))" for i in range(3)]
-
-
-def half_disc(sl, delay, C, u, v, r, a0, a1, N=0):
-    """Half-moon accent: the rim of the swept sector flashes white; with N > 0 the sector also fills
-    with light for a moment, blooming outward from the centre over two ticks (golden-angle spread)."""
-    u, v = _n(u), _n(v)
-    A0, A1 = math.radians(a0), math.radians(a1)
-    out = ""
-    if N:
-        N = N // 2 * 2
-        a = f"({round(A0, 4)}+{round(A1 - A0, 4)}*(t*0.618034-floor(t*0.618034)))"
-        out += eq(sl(), *_arc_pt(C, u, v, f"({round(0.95 * r, 3)}*sqrt((t+0.5)/{N}))", a), N // 2, 2, delay=delay,
-                  color="F2F8FF")
-        out += eq(sl(), *_arc_pt(C, u, v, f"({round(0.95 * r, 3)}*sqrt((t+0.5)/{N // 2}))", a), N // 4, 2,
-                  delay=delay, particle="end_rod")
-    m = max(12, int(r * abs(A1 - A0) / 0.2))
-    out += eq(sl(), *_arc_pt(C, u, v, f"{round(r * 1.02, 3)}", f"({round(A0, 4)}+{round(A1 - A0, 4)}*t/{m - 1})"), m,
-              delay=delay + 1, color="FFFFFF")
-    return out
-
-
-def slash_marks(sl, delay, p, phase="crescent", n=2, L=1.7, big=False):
-    """Crescent accent (참격): sharp straight cut-marks crossing in the air at the hit point, drawn
-    on in two ticks - a white core, a blue underline and a few sparks."""
-    pal = PHASE_LOOK[phase][0]
-    x0, y0, z0 = p
-    out = ""
-    if big:
-        n, L = n + 1, L * 1.3
-    for k in range(n):
-        ang = math.radians(-35 + 70 * k / max(1, n - 1)) if n > 1 else 0.0
-        dy, dz = math.cos(ang), math.sin(ang)
-        m = max(10, int(L / 0.1))
-        for off, kw, cnt in ((0.0, dict(color="FFFFFF"), m), (-0.08, dict(color=pal[0]), m),
-                             (0.0, dict(particle="fireworks_spark"), m // 3)):
-            s_ = f"(t/{cnt - 1}-0.5)"
-            out += eq(sl(), f"{x0}+0.1*{s_}", f"{y0}+{round(L * dy, 3)}*{s_}+{off}",
-                      f"{z0}+{round(L * dz, 3)}*{s_}", cnt // 2, 2, delay=delay + k, **kw)
-    return out
-
-
-def razor(sl, delay, C, u, v, r, a0, a1, big=False):
-    """New-moon accent: a razor-thin white flash along the whole arc the instant the blade passes,
-    then indigo smoke peeling off it."""
-    u, v = _n(u), _n(v)
-    A0, A1 = math.radians(a0), math.radians(a1)
-    m = max(16, int(r * abs(A1 - A0) / 0.12))
-    ang = f"({round(A0, 4)}+{round(A1 - A0, 4)}*t/{m - 1})"
-    out = eq(sl(), *_arc_pt(C, u, v, f"({r}+0.12)", ang), m, delay=delay, particle="fireworks_spark")
-    out += eq(sl(), *_arc_pt(C, u, v, f"({r}+0.05)", ang), m, delay=delay, color="F0F4FF")
-    k = 8 if big else 5
-    ang2 = f"({round(A0, 4)}+{round(A1 - A0, 4)}*(t+0.5)/{k})"
-    out += eq(sl(), *_arc_pt(C, u, v, f"({r}-0.2)", ang2), k, delay=delay + 1, particle="smoke_large")
-    return out
-
-
-def hq_cut(sl, delay, phase, v, a0, a1, r, ticks=None, thick=0.7, C=(0.0, 1.3, 0.0), u=X, chord=False,
-           windup=True, sparks=True, big=False, tip_pow=None, white_edge=True, accent=True):
-    """One cut at the full-moon-left-click standard: wind-up -> eased, tapered, white-edged main band
-    with follow-through, afterglow and glitter -> a lagging afterimage band and blue support bands
-    underneath -> sparks where the blade passes the front -> the phase's accent (half: the swept
-    half-disc fills with light; crescent: cut-marks in the air; new: a razor flash and smoke).
-    Returns (text, tick the blade passes the front)."""
-    pal, ghost, wt, _, _ = PHASE_LOOK[phase]
-    ticks = ticks or CUT_TICKS[phase]
-    thick = round(thick * CUT_THICK[phase], 3)
-    tp = tip_pow if tip_pow is not None else {"full": 0.9, "half": 0.7, "crescent": 1.3, "new": 1.2}[phase]
-    w = wt if windup else 0
-    t0 = delay + w
-    out = windup_phase(sl, delay, phase) if windup else ""
-    out += half_moon(sl, t0, C, u, v, r=r, a0=a0, a1=a1, ticks=ticks, thick=thick, chord=chord, pal=pal,
-                     tip_pow=tp, white=white_edge)
-    out += half_moon(sl, t0 + max(1, ticks // 2), C, u, v, r=r - 0.25, a0=a0, a1=a1, ticks=ticks,
-                     thick=thick * 0.5, chord=False, white=False, pal=ghost, tip_pow=tp + 0.3)
-    for k in range(SUPPORT[phase]):                    # deeper blue bands under the cut
-        out += half_moon(sl, t0 + 1 + k, C, u, v, r=r - 0.45 - 0.2 * k, a0=a0, a1=a1, ticks=ticks,
-                         thick=thick * 0.35, chord=False, white=False, smooth=False,
-                         pal=(ghost[0], ghost[0], ghost[1]))
-    # where the blade crosses straight ahead (angle 0 lies on u): the hit point and its tick
-    front = t0
-    p = tuple(C[i] + 0.9 * r * u[i] for i in range(3))
-    if (a0 > 0 > a1) or (a0 < 0 < a1):
-        frac = a0 / (a0 - a1)
-        front = t0 + round(ticks * (1 - (1 - frac) ** 0.5))     # the sweep is eased (1-(1-s)^2)
-        if sparks:
-            out += hit_sparks(sl, front, p, phase, big=big)
-    if accent:
-        if phase == "half":
-            out += half_disc(sl, t0 + ticks - 1, C, u, v, r, a0, a1)
-        elif phase == "crescent" and big:
-            out += slash_marks(sl, front, p, phase, big=True)
-        elif phase == "new":
-            out += razor(sl, front, C, u, v, r, a0, a1, big=big)
-    return out, front
-
-
-def phase_impact(sl, delay, phase, c=(2.4, 0.0, 0.0), R=3.0, big=False):
-    """The other phases' answer to the full moon's ground impact, for finishers:
-      half     - a half moon stands up in front (filled, flat side down) and a pale ring runs out;
-      crescent - a thin crescent glyph flashes overhead and blue-white rings run out;
-      new      - darkness bursts: a smoke ring rolls out behind an indigo ring and a white flash."""
-    cx, _, cz = c
-    pal = PHASE_LOOK[phase][0]
-    out = ""
-    n, steps = 40, 8
-    k = f"(floor(t/{n})/{steps - 1})"
-    rr = f"(0.6+{round(R - 0.6, 3)}*(1-(1-{k})^2))"
-    # short-lived dust (not end_rod) so the racing ring does not leave a target of still rings behind
-    out += eq(sl(), f"{cx}+{rr}*cos(0.1571*t)", "0.12", f"{cz}+{rr}*sin(0.1571*t)", 2 * n, 4, delay=delay,
-              color="FFFFFF" if phase == "half" else pal[2])
-    out += eq(sl(), f"{cx}+{rr}*cos(0.1571*t+0.08)", "0.08", f"{cz}+{rr}*sin(0.1571*t+0.08)", n, 4, delay=delay + 1,
-              color=pal[0])
-    out += eq(sl(), f"{cx}+0.9*sin(2.39996*t)", "0.4+1.2*abs(sin(1.7*t))", f"{cz}+0.9*cos(2.39996*t)", 16,
-              delay=delay, particle="fireworks_spark")
-    if phase == "half":
-        Rm = 1.3 if not big else 1.8
-        out += half_disc(sl, delay, (cx, 0.15, cz), Y, Z, Rm, -90, 90, N=120 if big else 80)
-        m = max(12, int(2 * Rm / 0.12))
-        out += eq(sl(), f"{cx}", "0.15", f"{cz}-{Rm}+{round(2 * Rm, 3)}*t/{m - 1}", m, delay=delay, color="FFFFFF")
-        out += eq(sl(), f"{cx}", "0.3", f"{cz}", 1, delay=delay, particle="explosion_normal")
-    elif phase == "crescent":
-        Rw = 1.4 if not big else 1.9
-        for off, kw in ((-1.0, dict(color=pal[0])), (-0.45, dict(color=pal[1])), (0.0, dict(color="FFFFFF"))):
-            rad = f"({Rw}+{off}*0.45*cos(1.5708*(t/29*2-1)))"
-            ph = "(1.1*(t/29*2-1))"
-            out += eq(sl(), f"{cx}-{Rw}+{rad}*cos({ph})", f"2.6+{rad}*sin({ph})", f"{cz}", 30, delay=delay, **kw)
-        out += eq(sl(), f"{cx}", "0.3", f"{cz}", 1, delay=delay, particle="explosion_normal")
+def basic(tag,k,r):
+    s=Stroke(tag)
+    if tag=='c':
+        ang=[31,-36,4,79,-12][k-1]
+        s.cut(1,r,ang,128 if k<5 else 165,3,.47 if k<5 else .67,rev=k in (2,5))
+        hit=2
+        if k==5:
+            s.bolt(2,1.3,r,wide=1.3,ticks=3)
+            hit=4
+    elif tag=='h':
+        s.cut(1,r,[22,-22,0,55,8][k-1],184 if k<5 else 205,4,.32,rev=k%2==0)
+        hit=3
+        if k==5:
+            s.path(5,30,5,1,f'{r}*cos(1.789+0.13*sin(3.14159*@))','1.74-1.18*@',f'{r}*sin(1.789+0.13*sin(3.14159*@))')
+            s.cut(10,r,-8,207,4,.37,1,True)
+    elif tag=='f':
+        s.gather(0,.7,2.5,.8,3)
+        slam=k in (1,5)
+        s.cut(3,r,[90,9,-36,0,90][k-1],152 if slam else 190,5,.92,rev=k in (2,4))
+        hit=7 if slam else 5
+        if slam:s.quake(hit,round(r-.4,3),2 if k==1 else 3.5)
     else:
-        m = 10
-        k2 = f"(floor(t/{m})/3)"
-        rr2 = f"(0.5+{round(R - 0.6, 3)}*(1-(1-{k2})^2))"
-        out += eq(sl(), f"{cx}+{rr2}*cos(0.6283*t+0.3*floor(t/{m}))", "0.35",
-                  f"{cz}+{rr2}*sin(0.6283*t+0.3*floor(t/{m}))", m, 4, delay=delay + 1, particle="smoke_large")
-        out += eq(sl(), f"{cx}+0.35*cos(0.5236*t)", "1.0+0.9*sin(0.5236*t)", f"{cz}", 12, delay=delay,
-                  particle="fireworks_spark")
-        out += eq(sl(), f"{cx}", "0.4", f"{cz}", 2 if big else 1, delay=delay, particle="explosion_normal")
-    return out
+        s.edge(0,r,1.2,length=3.9,slope=[-.5,.53,0,-.17,.63][k-1],reverse=k%2==0)
+        hit=1
+        if k==5:
+            s.edge(2,r+.1,slope=-.62,reverse=True)
+            hit=3
+    s.spark(hit,r)
+    s.snd(hit,'crit' if k==5 else 'strong',.8 if tag=='f' else 1.45,.45)
+    return s.fx,hit
 
 
-# ---------------------------------------------------------------- right clicks: straight, forward blows
-# (left click sweeps arcs around the body; right click drives one blow forward, so the two never read alike)
+def ultimate(s,tag,hit,aux):
+    """Stage the silhouette, release the blade, then sweep out the boundary."""
+    if tag=='c':
+        # Crescent in the sky, a fan of falling blades, then one crossing sweep.
+        for j in range(6):
+            s.path(0,177,7,2 if j==0 else 1 if j<4 else 0,9,
+                '7.4+3.4*sin(4.25*(@-0.5))',
+                f'3.4*cos(4.25*(@-0.5))-{round(.31*j,2)}*sin(3.14159*@)')
+        s.gather(0,9,7.4,3.5,8)
+        # Falling stardust and a sequence of glints follow the moon's edge.
+        s.path(3,250,10,1,'9+0.42*sin(1.5*t)','7.4+3.9*sin(4.1*(@-0.5))+0.48*sin(2.4*t)',
+               '3.9*cos(4.1*(@-0.5))+0.45*cos(2.4*t)')
+        for side in (-1,1):
+            s.path(10,142,9,1,'1+9*@','0.25+1.5*sin(3.14159*@)',f'({side})*14*@^2')
+        for i in range(21):
+            ring=i//7
+            a=math.radians((i%7-3)*16+(-1)**ring*3)
+            r=5.6+5.35*ring
+            x,z=round(r*math.cos(a),3),round(r*math.sin(a),3)
+            t=7+2*ring+abs(i%7-3)*2
+            s.line(t,(9,7.4,0),(x,.16,z),1,5,85)
+            s.line(t+3,((x+9)*.5,3.85,z*.5),(x,.16,z),2,2,56)
+            s.spark(t+5,x,.26,z,14)
+        s.snd(8,'entity.arrow.shoot',1.48,.9)
+        hit(15,73,18,58)
+        s.cut(21,16.9,0,116,7,1.2,.78)
+        s.line(22,(9,10.8,0),(9,.15,0),2,5,144)
+        s.snd(27,'entity.lightning.impact',1.3,.9)
+        s.path(24,380,6,1,'16*cos(2*(@-0.5))+0.9*sin(2.4*t)','0.25+2.1*sin(1.59*t)^2','16*sin(2*(@-0.5))')
+        hit(28,151,18,58)
+    elif tag=='h':
+        # A full turn drives a pair of rising crescents into a vertical cleave.
+        s.cut(1,7,8,354,7,.77)
+        hit(5,64,7.5)
+        for side in (-1,1):
+            for j in range(3):
+                s.path(7,252,9,2-j,'0.7+16.8*@',
+                    f'0.22+{5.8-.26*j}*sin(3.14159*@)',
+                    f'({side})*{5.1-.32*j}*sin(3.14159*@)')
+            s.path(13,184,9,0,'13.2*@','0.18+0.66*sin(3.14159*@)',f'({side})*12*@^2')
+        s.snd(10,'block.note.chime',.85)
+        for j in range(7):
+            r=round(9.1-.2*j,2)
+            s.path(16,360,7,2 if j<2 else 1 if j<5 else 0,
+                   f'9.1-{r}*cos(3.14159*@)',f'0.12+{r}*sin(3.14159*@)',0)
+        s.snd(17,'sweep',.65,1)
+        for side in (-1,1):
+            s.path(19,285,7,2,'0.45+17.4*@','0.15+2.1*sin(3.14159*@)',f'({side})*7.7*sin(3.14159*@)*@')
+            s.path(21,347,7,1,'1+16.6*@+0.45*cos(t*2.4)','0.25+2.85*sin(1.62*t)^2',f'({side})*(0.4+5.4*@)*sin(t*2.4)^2')
+        s.path(16,300,8,1,'9.1-9.35*cos(3.14159*@)+0.38*sin(2.4*t)','0.24+9.35*sin(3.14159*@)+0.3*cos(2.4*t)','0.32*sin(1.82*t)')
+        s.line(21,(0,.2,0),(18.5,.2,0),2,4,260)
+        s.snd(24,'entity.lightning.impact',1.2,1)
+        hit(24,175,18.5,47)
+    elif tag=='f':
+        # A luminous globe with latitude bands and a descending column.
+        s.seal(0,8,8,3.7)
+        s.path(1,1680,8,2,'8-0.65*sqrt(1-@)','8+3.52*sqrt(@)*sin(2.39996*t)','3.52*sqrt(@)*cos(2.39996*t)')
+        s.path(3,425,8,1,'8+0.52*sin(1.9*t)','8+(3.96+0.45*sin(1.62*t))*sin(6.28318*@)','(3.96+0.45*sin(1.62*t))*cos(6.28318*@)')
+        for i in range(3):
+            s.halo(6+i*3,8,6.65-i*2,3.45-i*.42,True,2,178,4)
+        for j in range(13):
+            a=math.tau*j/13
+            x,z=8+2.6*math.cos(a),2.6*math.sin(a)
+            s.line(10+j%4,(x,8,z),(8+(x-8)*.46,.2,z*.46),1,8,92)
+        s.line(15,(8,12,0),(8,.12,0),2,6,184)
+        s.gather(13,8,1.4,3.2,7)
+        s.quake(21,8,10.5)
+        for i,r in enumerate((4,7,10,12)):
+            s.halo(20+i*2,8,.22,r,False,1 if i%2 else 2,ticks=5)
+        for i in range(16):
+            a=math.tau*i/16
+            x,z=8+8*math.cos(a),8*math.sin(a)
+            s.line(22+i%3,(x,.13,z),(x+1.5*math.cos(a),1.8+i%3, z+1.5*math.sin(a)),2,4,47)
+        s.path(22,600,7,1,'8+10*@*cos(2.4*t)','0.25+3.4*@*sin(1.9*t)^2','10*@*sin(2.4*t)')
+        hit(21,235,20,78)
+    else:
+        aux(0,'n_sr_vanish')
+        # Eight outer chords. After the star closes, four axes split the core.
+        s.halo(0,0,.15,10.5,color=1,ticks=10)
+        s.halo(3,0,.22,9.9,color=0,ticks=10)
+        for i in range(8):
+            a=math.pi*i/4
+            b=a+math.pi*.75
+            pa=(10.5*math.cos(a),.5+i*.2,10.5*math.sin(a))
+            pb=(10.5*math.cos(b),2.1-i*.13,10.5*math.sin(b))
+            s.line(2+i*2,pa,pb,1,3,228)
+            s.line(3+i*2,(pa[0],pa[1]+.19,pa[2]),(pb[0],pb[1]+.19,pb[2]),0,3,142)
+            s.spark(3+i*2,round(pa[0],4),round(pa[1],4),round(pa[2],4),21)
+            if i%2==0:s.snd(2+i*2,'sweep',1.8,.58)
+            s.line(21+i%3,pa,pb,2,3,255)
+        for i in range(4):
+            a=math.pi*i/4+.22
+            x,z=10.5*math.cos(a),10.5*math.sin(a)
+            s.line(17+i,(-x,.24,-z),(x,2.55,z),2,3,268)
+        s.path(7,420,10,1,'0.3*sin(2.4*t)','5.65+2.52*sin(6.28318*@)','2.52*cos(6.28318*@)')
+        s.path(7,305,10,0,'0.22*cos(2.4*t)','5.65+2.9*sin(6.28318*@)+0.35*sin(1.9*t)','2.9*cos(6.28318*@)+0.35*cos(1.9*t)')
+        s.line(19,(0,9.4,-.85),(0,.1,.85),2,3,142)
+        s.path(21,512,6,1,'10*@*cos(2.4*t)','0.25+2.6*@*sin(1.9*t)^2','10*@*sin(2.4*t)')
+        s.gather(14,0,1.4,2.7,7)
+        s.spark(21,0,n=58)
+        s.snd(21,'block.glass.break',.75,1)
+        s.snd(21,'entity.lightning.impact',1.7,.65)
+        for t,val in STAR_BEATS:hit(t,val,10.5)
 
-def rolling_crescent(sl, delay, x0=1.0, speed=1.1, frames=8, R=1.0, span=220, thick=0.35, pal=BLUE["crescent"],
-                     sub=2, per=None):
-    """A crescent standing upright like a wheel and rolling forward along the ground (x0 -> x0 +
-    speed * frames), spinning as it rolls (top edge forward), sparks where it touches the ground."""
-    Phi = math.radians(span)
-    per = per or max(14, int(R * Phi / SPACING))
-    blk = per * sub
-    tau = f"floor(t/{blk})"
-    q = f"floor((t-{blk}*{tau})/{per})"
-    j = f"(t-{blk}*{tau}-{per}*{q})"
-    d = f"({speed}*({tau}+{q}/{sub}))"                       # distance rolled
-    xc = f"({x0}+{d})"
-    rot = f"(1.5708-{d}/{R})"                               # top of the wheel turns forward
-    ph = f"({rot}+{round(Phi, 4)}*({j}/{per - 1}-0.5))"
-    taper = f"sin(3.1416*{j}/{per - 1})"
-    out = ""
-    for off, kw in ((-1.0, dict(color=pal[0])), (-0.45, dict(color=pal[1])), (0.0, dict(color="FFFFFF")),
-                    (0.12, dict(particle="fireworks_spark"))):
-        r = f"({R}+{off}*{thick}*{taper})"
-        cnt = blk if "color" in kw else blk
-        out += eq(sl(), f"{xc}+{r}*cos({ph})", f"{R + 0.05}+{r}*sin({ph})", "0", cnt, frames, delay=delay,
-                  orient=True, **kw)
-    # ground contact: sparks and a fading blue groove
-    out += eq(sl(), f"{x0}+{speed}*floor(t/4)+0.3*sin(3*t)", "0.1+0.25*abs(sin(1.7*t))", "0.3*cos(2.3*t)", 4, frames,
-              delay=delay, particle="crit_magic")
-    out += eq(sl(), f"{x0}+{speed}*t/6", "0.06", "0", 6, frames, delay=delay, color=pal[1])
-    return out
 
 
-def thrust_line(sl, delay, x0, x1, y=1.35, ticks=2, pal=WHITE, core="FFFFFF"):
-    """A straight thrust of light from x0 to x1 (forward), drawn on over `ticks`, with a blue underline
-    and an afterglow that lingers one tick behind."""
-    n = max(16, int((x1 - x0) / 0.1)) // ticks * ticks
-    s_ = f"(t/{n - 1})"
-    out = eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}", "0", n // ticks, ticks, delay=delay, color=core)
-    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}-0.07", "0.05*sin(9*t)", n // ticks, ticks, delay=delay,
-              color=pal[0])
-    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*{s_}", f"{y}+0.06", "0", n // ticks // 3, ticks, delay=delay,
-              particle="fireworks_spark")
-    out += eq(sl(), f"{x0}+{round(x1 - x0, 3)}*t/{n // 2 - 1}", f"{y}", "0", n // 2, delay=delay + ticks,
-              color=pal[2])
-    return out
+
+def danwol_art():
+    """Player-facing five-beat combo plus four abilities, one Stroke per origin."""
+    book={}
+    def save(key,s):book[key]=s.fx
+    s=Stroke('n')
+    s.edge(0,1.62,length=4.25,slope=.51)
+    s.edge(1,2.42,length=4.85,slope=-.58,reverse=True)
+    s.spark(2,2.2,n=20)
+    save('l1',s)
+    s=Stroke('c')
+    s.cut(0,3.42,-29,153,3,.58,rev=True)
+    s.bolt(0,1.15,6.3,wide=1.84,roll=-.77,ticks=4)
+    save('l2',s)
+    s=Stroke('f')
+    s.gather(0,1.7,1.6,.88,2)
+    s.cut(1,3.85,65,152,4,.96)
+    s.cut(2,3.54,69,148,4,.72)
+    s.quake(4,2.55,2.7)
+    save('l3',s)
+    s=Stroke('n')
+    for j,a in enumerate([-.64,.56,-.06]):
+        s.edge(j,1.55+.62*j,1.25,0,4.7,a,j!=1)
+    save('l4',s)
+    s=Stroke('h')
+    s.cut(0,4.2,12,320,4,.56)
+    s.cut(3,4.72,-12,358,5,.7,rev=True)
+    s.halo(6,0,.12,4.5,color=1)
+    s.bolt(4,1.2,8,wide=2.6,roll=.35,ticks=4)
+    s.snd(7,'crit',.75)
+    save('l5',s)
+    # R: ranged feint, blink behind, cut across the travelling edge.
+    s=Stroke('c')
+    s.edge(0,1.4,slope=.17)
+    for j in (-1,1):
+        s.bolt(0,.9,10,1.35,.5*j,1.9,j*.9,5)
+    save('r',s)
+    s=Stroke('n')
+    s.edge(0,1.4,length=5.6,slope=-.47)
+    s.edge(2,1.3,length=5.4,slope=.64,reverse=True)
+    s.cut(3,3.8,-9,235,4,.72)
+    s.quake(6,1.26,2.52)
+    save('cross',s)
+    # Shift+L: outbound fan, three returning edges then a descending blow.
+    s=Stroke('h')
+    s.cut(0,4.7,10,243,4,.62)
+    for j in [-1,0,1]:
+        s.bolt(1,1.2,9,1.35,j*1.7,1.48,j*.71,6)
+        s.path(8,144,5,2,'9-8*@',f'1.25+{1.8-abs(j)}*sin(3.14159*@)',f'({j})*(1.75+2.6*sin(3.14159*@))*(1-@)')
+    s.cut(9,5.2,-14,358,5,.7,rev=True)
+    s.edge(12,1.7,length=6.2,slope=-.15)
+    save('sl',s)
+    s=Stroke('f')
+    s.gather(0,2,2,1.6,4)
+    for j in range(3):s.cut(3+j,4.6-.29*j,86-j*4,151,4,.95)
+    s.quake(8,3,4.5)
+    save('hammer',s)
+    s=Stroke('c')
+    s.cut(0,3.3,8,218,3,.5,rev=True)
+    s.bolt(1,1.1,7.4,wide=2.14,roll=.43,ticks=5)
+    for j in (-1,1):s.line(0,(0,1,j*.36),(-4.4,1.4,j*1.6),1,4)
+    save('ss',s)
+    return book
 
 
-def pierce_ring(sl, delay, x, y=1.35, r0=0.3, r1=1.3, frames=3, col="FFFFFF", particle=None):
-    """A ring standing across the thrust (in the side-up plane) bursting outward at x."""
-    m = 24
-    rr = f"({r0}+{round(r1 - r0, 3)}*floor(t/{m})/{max(1, frames - 1)})"
-    kw = dict(particle=particle) if particle else dict(color=col)
-    return eq(sl(), f"{x}", f"{y}+{rr}*sin(0.2618*t)", f"{rr}*cos(0.2618*t)", m, frames, delay=delay, **kw)
+
+# These keys are shared by the moving and stationary versions of the star.
+STAR_BEATS=((3,14),(7,14),(11,14),(15,13),(21,165))
+STAR_STEPS=tuple(range(1,21,2))
+def sweep_field(eclipse):
+    # One field at the original cast location, not one copy per enemy.
+    s=Stroke('c' if eclipse else 'n')
+    R=14 if eclipse else 11
+    def arc(t,r,az,span,lift,tilt,rev=False):
+        sign=-1 if rev else 1
+        a=f'({az:.5f}+({sign*span:.5f})*(@-0.5))'
+        for j,(colour,delta) in enumerate(((2,0),(1,.22),(0,.58))):
+            rr=f'({r}-{delta}*sin(3.14159*@))'
+            s.path(t,round(r*span*(12-j*2)),4,colour,f'{rr}*cos({a})',f'{lift}+({tilt})*sin({a})-{j*.07}',f'{rr}*sin({a})')
+    def ray(t,a,r,thick=False):
+        x,z=round(math.cos(a),4),round(math.sin(a),4)
+        for j in (-1,1):
+            s.path(t,160,4,1,f'{x}*{r}*@+({-z*j*2.2})*sin(3.14159*@)',
+                   f'1.3+({j})*0.84*sin(3.14159*@)',f'{z}*{r}*@+({x*j*2.2})*sin(3.14159*@)')
+        s.line(t,(0,1.3,0),(x*r,1.3,z*r),2,4)
+        if thick:
+            s.path(t+3,110,2,2,f'({x})*({r}-5*(@-0.5)^2)-({z})*5*(@-0.5)',
+                   '0.48+1.9*@',f'({z})*({r}-5*(@-0.5)^2)+({x})*5*(@-0.5)')
+    def sever(t,a,r,slope):
+        u,v=math.cos(a),math.sin(a)
+        for j in range(3):
+            s.line(t,(-u*r,1.8-slope-.14*j,-v*r),(u*r,1.8+slope-.14*j,v*r),2-j,3)
+        s.spark(t+2,round(u*r,3),1.6,round(v*r,3),18)
+    s.halo(0,0,.14,R,color=1,ticks=6)
+    s.halo(2,0,.22,R-.36,color=0,ticks=6)
+    if eclipse:
+        s.cut(0,4,17,358,4,.84)
+        for i in range(8):ray(1+i%4,math.pi*i/4,14,True)
+        for t in [1,5]:s.snd(t,'entity.arrow.shoot',1.55)
+        s.p=PALETTES['n']
+        for i in range(8):
+            sever(7+i,.3927*i,14,1.35*(-1)**i)
+            if i%2==0:s.snd(7+i,'sweep',1.88)
+        s.p=PALETTES['h']
+        for i in range(3):
+            for j in (0,1):
+                arc(16+i*3,6+i*3.65,j*math.pi+i*.82,3.5,1.74,1.42)
+                arc(25+i*3,13.3-i*3.65,j*math.pi-i*.82,3.5,1.6,-1.36,True)
+            s.snd(16+3*i,'sweep',1.38-i*.18)
+            s.snd(25+3*i,'sweep',1.04-i*.14)
+        s.p=PALETTES['f']
+        s.fx+=moon_icon(s.sl,32,-1,1,frames=10,c=(2.4,6.8,0),R=4.35,pal=BLUE['new'],rows=23,m=10)
+        for t in [32,36,40,44]:s.halo(t,2.4,6.8,4.41,True,2,ticks=4)
+        s.gather(35,2.4,6.8,5.2,9)
+        for i,t in enumerate((34,37,39)):
+            sever(t,math.pi*(.1+.32*i),12,1.5*(-1)**i)
+            s.snd(t,'crit',1.71-i*.23,.61)
+        s.snd(41,'block.anvil.land',.65,.62)
+        for j in range(4):s.cut(43+j,8.6-.3*j,88-j*2,172,4,1.3,1.2,off=-.5)
+        for side in (-1,1):
+            for k in range(8):
+                y=f'6.8+4.35*cos(3.14159*@)+({side*.17*k:.3f})'
+                z=f'({side})*({.39*k:.3f}+4.35*sin(3.14159*@))'
+                s.path(48+k,118,1,2,'2.4',y,z)
+                s.line(48+k,(2.4,2.45+side*.17*k,side*.39*k),(2.4,11.15+side*.17*k,side*.39*k),1,1)
+        for j in (-1,0,1):s.line(46,(2.4,12,j*.13),(0,.12,j*.13),2,4)
+        s.quake(49,0,5.2)
+        s.quake(51,0,9.4)
+        for j in range(12):
+            a=math.pi*j/6
+            s.line(49+j%4,(0,.15,0),(14*math.cos(a),.3,14*math.sin(a)),1,6)
+        s.halo(52,0,.2,14,color=2,ticks=5)
+        s.snd(49,'entity.generic.explode',.56,1.24)
+    else:
+        for i,t in enumerate([0,1,3,4,6,8,9,12,13,15,17,19,20,22,24]):
+            a=i*2.39996
+            sever(t,a,R,(-1)**i*(1.45-.27*(i%3)))
+            if i%4==0:
+                arc(t,10.8-i*.48,a,4.75,1.6,1.43,i%2==1)
+                s.snd(t,'sweep',1.85-.03*i)
+        s.quake(10,0,5.3)
+        s.p=PALETTES['c']
+        for i in range(6):ray(12+i%4,math.pi*i/3,11)
+        s.p=PALETTES['f']
+        for i in range(6):
+            a=i*math.pi/3
+            x,z=7.8*math.cos(a),7.8*math.sin(a)
+            t=18+i
+            s.line(t,(x,8.4,z),(x,.25,z),2,5,142)
+            s.line(t+2,(x-1.1*math.sin(a),5.6,z+1.1*math.cos(a)),(x+1.1*math.sin(a),5.6,z-1.1*math.cos(a)),1,2)
+            s.line(24,(x,.3,z),(0,4,0),1,5)
+        s.gather(22,0,4,4,6)
+        for j in range(3):s.cut(26+j,6.7-.4*j,88-j*4,169,4,.92)
+        s.quake(30,0,6.3)
+        s.quake(32,0,10.8)
+        s.snd(29,'block.anvil.land',.71,.7)
+    return s.fx.replace('position: caster','position: target')
+
+
+def shadow_star():
+    # One shared list drives the chord origins and Shadowstep offsets.
+    points=[(round(8*math.cos(i*math.pi*.75),4),round(8*math.sin(i*math.pi*.75),4)) for i in range(8)]
+    s=Stroke('n')
+    s.halo(0,0,.16,10.5,color=1,ticks=7)
+    s.halo(2,0,.23,8,color=0,ticks=6)
+    for i,(x,z) in enumerate(points):
+        t=STAR_STEPS[i]
+        u,v=points[(i+1)%8]
+        for j in range(3):
+            s.line(t,(x,.76+.18*j,z),(u,2.05-.12*j,v),2-j,2,196)
+        s.spark(t+1,u,1.5,v,22)
+        s.snd(t,'sweep',1.88-.09*(i%3))
+    for j in range(4):
+        x,z=points[j]
+        s.line(16+j,(x,.4,z),(-x,2.1,-z),2,3)
+    s.gather(15,0,1.4,3,5)
+    s.line(19,(0,8,0),(0,.12,0),2,3,140)
+    s.quake(21,0,6.6)
+    s.halo(22,0,.15,10.5,color=1,ticks=4)
+    return points,s.fx.replace('position: caster','position: target')
